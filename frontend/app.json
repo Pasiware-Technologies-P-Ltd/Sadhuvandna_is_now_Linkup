@@ -42,27 +42,27 @@
           "data": [
             {
               "scheme": "https",
-              "host": "www.sadhuvandna.co.in",
+              "host": "www.linksup.in",
               "pathPrefix": "/view_post.php"
             },
             {
               "scheme": "https",
-              "host": "www.sadhuvandna.co.in",
+              "host": "www.linksup.in",
               "pathPrefix": "/view_news.php"
             },
             {
               "scheme": "https",
-              "host": "sadhuvandna.co.in",
+              "host": "linksup.in",
               "pathPrefix": "/view_post.php"
             },
             {
               "scheme": "https",
-              "host": "sadhuvandna.co.in",
+              "host": "linksup.in",
               "pathPrefix": "/view_news.php"
             },
             {
               "scheme": "https",
-              "host": "sadhuvandna.co.in",
+              "host": "linksup.in",
               "pathPrefix": "/Api/join_group.php"
             }
           ],

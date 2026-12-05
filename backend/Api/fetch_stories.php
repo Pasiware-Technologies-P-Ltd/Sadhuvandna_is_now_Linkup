@@ -7,7 +7,7 @@ date_default_timezone_set('Asia/Kolkata');
 $user_id = intval($_GET['user_id'] ?? 0); // The viewer's ID
 
 // Helper to get full URL
-$music_base_url = "https://www.sadhuvandna.co.in/uploads/music/";
+$music_base_url = "https://www.linksup.in/uploads/music/";
 
 // Auto Migration: Add music_id if missing
 $check_col = $con->query("SHOW COLUMNS FROM tbl_stories LIKE 'music_id'");

@@ -219,7 +219,7 @@ export default function App() {
   }
 
   const linking = {
-    prefixes: ['sadhuvandna://', 'https://www.sadhuvandna.co.in', 'https://sadhuvandna.co.in'],
+    prefixes: ['sadhuvandna://', 'https://www.linksup.in', 'https://linksup.in'],
     config: {
       screens: {
         MainTabs: {

@@ -101,7 +101,7 @@ services:
       - API_URL=http://api-server
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.socket-server.rule=Host(`ws.sadhuvandna.co.in`)"
+      - "traefik.http.routers.socket-server.rule=Host(`ws.linksup.in`)"
       - "traefik.http.routers.socket-server.entrypoints=https"
       - "traefik.http.routers.socket-server.tls=true"
       - "traefik.http.routers.socket-server.tls.certresolver=letsencrypt"

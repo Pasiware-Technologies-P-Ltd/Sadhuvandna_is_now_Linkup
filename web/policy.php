@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 const APP_NAME = 'Linkup';
 const COMPANY_NAME = 'Pasiware Technologies Pvt. Ltd.';
-const WEBSITE_URL = 'https://www.sadhuvandna.co.in';
+const WEBSITE_URL = 'https://www.linksup.in';
 const SUPPORT_EMAIL = 'REPLACE_WITH_OFFICIAL_SUPPORT_EMAIL';
 const EFFECTIVE_DATE = '10 November 2026';
 const LAST_UPDATED = '10 November 2026';

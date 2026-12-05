@@ -1,11 +1,11 @@
 import axios from 'axios';
 
 // Core Base URLs
-export const BASE_API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.sadhuvandna.co.in/';
+export const BASE_API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.linksup.in/';
 export const API_BASE_URL = BASE_API_URL;
-export const WEBSITE_URL = (process.env.EXPO_PUBLIC_WEBSITE_URL || 'https://sadhuvandna.co.in/').replace(/\/+$/, '');
+export const WEBSITE_URL = (process.env.EXPO_PUBLIC_WEBSITE_URL || 'https://linksup.in/').replace(/\/+$/, '');
 export const BASE_URL_ROOT = WEBSITE_URL;
-export const WEBSOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || 'https://ws.sadhuvandna.co.in/';
+export const WEBSOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || 'https://ws.linksup.in/';
 export const SOCKET_URL = WEBSOCKET_URL;
 export const UPLOAD_BASE_URL = API_BASE_URL;
 

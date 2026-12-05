@@ -188,6 +188,12 @@ if (!isset($_SESSION['admin_id'])) {
             <span class="font-medium text-sm">Branches</span>
         </a>
 
+        <div class="sidebar-section">Events</div>
+        <a href="admin_ramkatha_registrations.php" class="sidebar-link <?= ($currentPage == 'admin_ramkatha_registrations.php') ? 'active' : '' ?>">
+            <i class="fa-solid fa-om w-5 text-center"></i>
+            <span class="font-medium text-sm">Ramkatha Guests</span>
+        </a>
+
         <div class="sidebar-section">Tools</div>
         <a href="admin_wallet.php" class="sidebar-link <?= ($currentPage == 'admin_wallet.php') ? 'active' : '' ?>">
             <i class="fa-solid fa-wallet w-5 text-center"></i>

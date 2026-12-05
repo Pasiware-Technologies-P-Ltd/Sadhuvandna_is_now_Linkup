@@ -26,7 +26,7 @@ WORKDIR /var/www/html
 # Copy application files
 COPY . /var/www/html/
 
-# Create symlink so that BOTH https://api.sadhuvandna.co.in/ AND https://api.sadhuvandna.co.in/Api/ work seamlessly
+# Create symlink so that BOTH https://api.linksup.in/ AND https://api.linksup.in/Api/ work seamlessly
 RUN cd /var/www/html/Api && ln -sf . Api
 
 # Ensure proper permissions and create symlink for /uploads to work

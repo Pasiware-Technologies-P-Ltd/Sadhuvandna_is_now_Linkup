@@ -6,7 +6,7 @@
 
 $company = 'Pasiware Technologies Pvt. Ltd.';
 $appName = 'Linkup';
-$website = 'https://www.sadhuvandna.co.in';
+$website = 'https://www.linksup.in';
 $supportEmail = 'REPLACE_WITH_OFFICIAL_SUPPORT_EMAIL';
 $effectiveDate = '10 November 2026';
 $lastUpdated = '10 November 2026';

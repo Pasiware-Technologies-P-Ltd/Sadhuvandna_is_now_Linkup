@@ -13,7 +13,7 @@ const getSocketUrl = () => {
         }
     }
 // Production socket URL (Clean WSS via port 443 without trailing slash)
-    return (BASE_SOCKET_URL || 'https://ws.sadhuvandna.co.in').replace(/\/+$/, ''); 
+    return (BASE_SOCKET_URL || 'https://ws.linksup.in').replace(/\/+$/, ''); 
 };
 
 const SOCKET_URL = getSocketUrl();
