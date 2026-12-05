@@ -275,13 +275,26 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
       min-height: 100vh;
     }
     .hero-banner {
-      background: linear-gradient(135deg, #7C2D12 0%, #B45309 45%, #EA580C 100%);
+      background-color: #9A3412;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1.2px, transparent 1.2px),
+        linear-gradient(135deg, #7C2D12 0%, #B45309 48%, #EA580C 100%);
+      background-size: 22px 22px, 100% 100%;
       position: relative;
       overflow: hidden;
+      color: #FFFFFF;
     }
-    .hero-pattern {
-      background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.2px, transparent 1.2px);
-      background-size: 22px 22px;
+    .hero-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      color: #FFFFFF;
+    }
+    .submit-btn-saffron {
+      background: linear-gradient(90deg, #C2410C 0%, #EA580C 50%, #D97706 100%);
+      color: #FFFFFF;
+    }
+    .submit-btn-saffron:hover {
+      background: linear-gradient(90deg, #9A3412 0%, #C2410C 50%, #B45309 100%);
     }
     .form-card {
       background: #FFFFFF;
@@ -381,28 +394,30 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
   <div class="form-card rounded-3xl overflow-hidden">
 
     <!-- Devotional Header Banner -->
-    <header class="hero-banner hero-pattern px-6 sm:px-10 py-8 text-center text-white">
-      <div class="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-200/40 text-amber-200 text-sm sm:text-base font-extrabold tracking-wide mb-3" data-i18n="jaiSiyaram">
+    <header class="hero-banner px-6 sm:px-10 py-8 text-center text-white">
+      <div class="inline-block px-4 py-1 rounded-full text-sm sm:text-base font-extrabold tracking-wide mb-3"
+           style="background: rgba(251, 191, 36, 0.22); border: 1px solid rgba(254, 240, 138, 0.45); color: #FEF08A;"
+           data-i18n="jaiSiyaram">
         ॥ जय सियाराम ॥
       </div>
 
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white drop-shadow-sm" data-i18n="mainTitle">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug text-white drop-shadow-sm" style="color: #FFFFFF;" data-i18n="mainTitle">
         पूज्य श्री मोरारी बापू की रामकथा – राजकोट
       </h1>
 
-      <div class="mt-2 inline-flex items-center gap-2 text-base sm:text-lg font-bold text-amber-100">
-        <span class="w-6 h-[2px] bg-amber-300/70 rounded-full"></span>
+      <div class="mt-2 inline-flex items-center gap-2 text-base sm:text-lg font-bold" style="color: #FEF3C7;">
+        <span class="w-6 h-[2px] rounded-full" style="background: rgba(252, 211, 77, 0.75);"></span>
         <span data-i18n="subTitle">अतिथि पंजीकरण फॉर्म</span>
-        <span class="w-6 h-[2px] bg-amber-300/70 rounded-full"></span>
+        <span class="w-6 h-[2px] rounded-full" style="background: rgba(252, 211, 77, 0.75);"></span>
       </div>
 
       <div class="mt-5 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-semibold">
-        <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 px-4 py-2 rounded-xl">
-          <i class="fa-solid fa-location-dot text-amber-300"></i>
+        <div class="hero-pill inline-flex items-center gap-2 backdrop-blur-sm px-4 py-2 rounded-xl">
+          <i class="fa-solid fa-location-dot" style="color: #FCD34D;"></i>
           <span data-i18n="venueLine">स्थान : सीताराम छात्रालय, राजकोट</span>
         </div>
-        <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 px-4 py-2 rounded-xl">
-          <i class="fa-solid fa-calendar-days text-amber-300"></i>
+        <div class="hero-pill inline-flex items-center gap-2 backdrop-blur-sm px-4 py-2 rounded-xl">
+          <i class="fa-solid fa-calendar-days" style="color: #FCD34D;"></i>
           <span data-i18n="dateLine">दिनांक : 09 दिसंबर 2026</span>
         </div>
       </div>
@@ -809,7 +824,7 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
           <!-- Submit Button -->
           <div class="pt-1">
             <button type="submit" name="submit_registration" value="1"
-              class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-orange-700 via-orange-600 to-amber-600 hover:from-orange-800 hover:to-amber-700 text-white font-extrabold text-base shadow-lg shadow-orange-600/25 flex items-center justify-center gap-2.5 transition transform active:scale-[0.99] cursor-pointer">
+              class="submit-btn-saffron w-full py-3.5 px-6 rounded-2xl text-white font-extrabold text-base shadow-lg flex items-center justify-center gap-2.5 transition transform active:scale-[0.99] cursor-pointer">
               <i class="fa-solid fa-paper-plane"></i>
               <span data-i18n="submitBtn">पंजीकरण सबमिट करें</span>
             </button>
