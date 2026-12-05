@@ -59,7 +59,7 @@ if(isset($_POST['apply'])){
         $mail->SMTPAuth   = true;
 
         // ✅ TUMHARA GMAIL
-        $mail->Username   = 'info@linkup.co.in'; 
+        $mail->Username   = 'info@linksup.in'; 
         $mail->Password   = 'Info$%^&*756'; // 🔴 App Password dalo
 
         $mail->SMTPSecure = 'tls';
@@ -67,10 +67,10 @@ if(isset($_POST['apply'])){
 
 
         // ✅ FROM
-        $mail->setFrom('info@linkup.co.in', 'Linkup Job Portal');
+        $mail->setFrom('info@linksup.in', 'Linkup Job Portal');
 
         // ✅ ADMIN MAIL
-        $mail->addAddress('info@linkup.co.in');
+        $mail->addAddress('info@linksup.in');
 
         // ✅ USER CONFIRMATION MAIL
         $mail->addReplyTo($email, $name);

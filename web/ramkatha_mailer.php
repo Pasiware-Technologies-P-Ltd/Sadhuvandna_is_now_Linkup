@@ -306,7 +306,7 @@ if (!function_exists('send_ramkatha_guest_email')) {
         }
 
         $smtpHost = getenv('SMTP_HOST') ?: 'smtp.hostinger.com';
-        $smtpUser = getenv('SMTP_USER') ?: 'info@linkup.co.in';
+        $smtpUser = getenv('SMTP_USER') ?: 'info@linksup.in';
         $smtpPass = getenv('SMTP_PASS') ?: 'Info$%^&*756';
         $smtpPort = intval(getenv('SMTP_PORT') ?: 587);
         $fromName = getenv('SMTP_FROM_NAME') ?: 'Sitaram Chhatralaya Rajkot';

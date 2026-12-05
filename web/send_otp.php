@@ -19,12 +19,12 @@ if (isset($_POST['email'])) {
         $mail->isSMTP();
         $mail->Host       = 'smtp.hostinger.com';
         $mail->SMTPAuth   = true;
-        $mail->Username   = 'info@linkup.co.in';
+        $mail->Username   = 'info@linksup.in';
         $mail->Password   = 'Info$%^&*756'; // app password
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = 587;
 
-        $mail->setFrom('info@linkup.co.in', 'Linkup');
+        $mail->setFrom('info@linksup.in', 'Linkup');
         $mail->addAddress($email);
 
         $mail->isHTML(true);

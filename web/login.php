@@ -183,7 +183,7 @@
   <div id="loginMsg" class="text-center text-sm font-medium min-h-[20px] transition-all"></div>
 
   <div class="text-center text-xs text-gray-400 mt-4 border-t pt-4">
-    <p>By continuing, you agree to our <a href="child_safety" class="text-gray-600 hover:text-orange-600 underline">Child Safety</a> & <a href="https://linkup.co.in/policy" class="text-gray-600 hover:text-orange-600 underline">Privacy Policy</a></p>
+    <p>By continuing, you agree to our <a href="child_safety" class="text-gray-600 hover:text-orange-600 underline">Child Safety</a> & <a href="https://linksup.in/policy" class="text-gray-600 hover:text-orange-600 underline">Privacy Policy</a></p>
   </div>
 </div>
 
