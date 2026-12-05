@@ -59,6 +59,8 @@ if (!function_exists('rk_build_email_template')) {
         $stayCount  = intval($guest['stay_persons'] ?? 0);
         $needFood   = ($guest['need_food'] ?? 'No') === 'Yes';
         $foodCount  = intval($guest['food_persons'] ?? 0);
+        $willDonate = ($guest['willing_to_donate'] ?? 'No') === 'Yes';
+        $donateDet  = rk_escape(trim((string)($guest['donation_details'] ?? '')));
         $roomNo     = rk_escape($guest['room_number'] ?? '');
         $remarks    = nl2br(rk_escape($guest['admin_remarks'] ?? ''));
 
@@ -67,6 +69,9 @@ if (!function_exists('rk_build_email_template')) {
             : ($isGu ? "ના" : "नहीं");
         $foodText = $needFood
             ? ($isGu ? "હા ({$foodCount} વ્યક્તિ)" : "हां ({$foodCount} व्यक्ति)")
+            : ($isGu ? "ના" : "नहीं");
+        $donateText = $willDonate
+            ? (($isGu ? "હા" : "हां") . ($donateDet !== '' ? " ({$donateDet})" : ''))
             : ($isGu ? "ના" : "नहीं");
 
         // Text dictionary for clean Hindi & Gujarati emails
@@ -84,6 +89,7 @@ if (!function_exists('rk_build_email_template')) {
             'depLabel'  => 'પ્રસ્થાન તારીખ',
             'stayLabel' => 'આવાસ વ્યવસ્થા',
             'foodLabel' => 'ભોજન વ્યવસ્થા',
+            'donateLabel'=> 'છાત્રાલયમાં અનુદાન કરવામાં ઈચ્છુક',
             'roomLabel' => 'ફાળવેલ રૂમ / હોલ',
             'noteLabel' => 'સમિતિની વિશેષ સૂચના',
             'footerNote'=> 'આ એક સ્વચાલિત સૂચના ઇમેઇલ છે. કૃપા કરીને આયોજન સ્થળ પર પહોંચતી વખતે તમારો નોંધણી ક્રમાંક સાથે રાખો.',
@@ -101,6 +107,7 @@ if (!function_exists('rk_build_email_template')) {
             'depLabel'  => 'प्रस्थान दिनांक',
             'stayLabel' => 'आवास व्यवस्था',
             'foodLabel' => 'भोजन व्यवस्था',
+            'donateLabel'=> 'छात्रालय में अनुदान करने में इच्छुक',
             'roomLabel' => 'आवंटित कमरा / हॉल',
             'noteLabel' => 'समिति की विशेष सूचना',
             'footerNote'=> 'यह एक स्वचालित सूचना ईमेल है। कृपया आयोजन स्थल पर पहुँचते समय अपना पंजीकरण क्रमांक साथ रखें।',
@@ -245,8 +252,12 @@ if (!function_exists('rk_build_email_template')) {
                   <td style='padding:10px 14px; border-bottom:1px solid #E2E8F0; color:#0F172A; font-weight:600;'>{$stayText}</td>
                 </tr>
                 <tr style='background:#FAFAFA;'>
-                  <td style='padding:10px 14px; color:#64748B; font-weight:600;'>{$t['foodLabel']}</td>
-                  <td style='padding:10px 14px; color:#0F172A; font-weight:600;'>{$foodText}</td>
+                  <td style='padding:10px 14px; border-bottom:1px solid #E2E8F0; color:#64748B; font-weight:600;'>{$t['foodLabel']}</td>
+                  <td style='padding:10px 14px; border-bottom:1px solid #E2E8F0; color:#0F172A; font-weight:600;'>{$foodText}</td>
+                </tr>
+                <tr>
+                  <td style='padding:10px 14px; color:#64748B; font-weight:600;'>{$t['donateLabel']}</td>
+                  <td style='padding:10px 14px; color:#9A3412; font-weight:700;'>{$donateText}</td>
                 </tr>
               </table>
             </td>
@@ -283,7 +294,7 @@ if (!function_exists('rk_build_email_template')) {
         $altBody = "{$t['jai']}\n{$t['title']}\n{$t['venue']}\n\n{$badgeText}\n{$t['regLabel']}: {$regCode}\n"
             . ($roomNo !== '' ? "{$t['roomLabel']}: {$roomNo}\n" : '')
             . "{$t['memLabel']}: {$members}\n{$t['arrLabel']}: {$arrival}\n{$t['depLabel']}: {$departure}\n"
-            . "{$t['stayLabel']}: {$stayText}\n{$t['foodLabel']}: {$foodText}\n\n{$t['committee']}, {$t['place']}";
+            . "{$t['stayLabel']}: {$stayText}\n{$t['foodLabel']}: {$foodText}\n{$t['donateLabel']}: {$donateText}\n\n{$t['committee']}, {$t['place']}";
 
         return [
             'subject' => $subject,

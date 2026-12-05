@@ -56,6 +56,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
         'Reg Code', 'Full Name', 'Mobile', 'Email', 'Village/City', 'Tehsil', 'District',
         'Total Members', 'Arrival Date', 'Arrival Details', 'Departure Date', 'Departure Details',
         'Need Stay', 'Stay Persons', 'Need Food', 'Food Persons', 'Elderly/Children Special Needs',
+        'Willing to Donate (Anudan)', 'Donation Details',
         'Special Notes', 'Language', 'Status', 'Room No / Hall', 'Admin Remarks', 'Mail Sent', 'Submitted At'
     ]);
 
@@ -80,6 +81,8 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                 rk_csv_safe($r['need_food']),
                 intval($r['food_persons']),
                 rk_csv_safe($r['has_elderly_or_children']),
+                rk_csv_safe($r['willing_to_donate'] ?? 'No'),
+                rk_csv_safe($r['donation_details'] ?? ''),
                 rk_csv_safe($r['special_notes'] ?? ''),
                 rk_csv_safe($r['preferred_language']),
                 rk_csv_safe($r['status']),
@@ -229,6 +232,7 @@ $stats = [
     'stay_persons' => 0,
     'food_persons' => 0,
     'elderly_groups' => 0,
+    'donation_interested' => 0,
 ];
 
 $q = mysqli_query($con, "SELECT * FROM tbl_ramkatha_registrations WHERE deleted_at IS NULL ORDER BY id DESC");
@@ -251,6 +255,9 @@ if ($q) {
         }
         if ($row['has_elderly_or_children'] === 'Yes') {
             $stats['elderly_groups']++;
+        }
+        if (($row['willing_to_donate'] ?? 'No') === 'Yes') {
+            $stats['donation_interested']++;
         }
     }
 }
@@ -374,6 +381,9 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
       <button onclick="applyFilter('elderly')" class="filter-tab-btn flex-shrink-0 px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition cursor-pointer" id="tab-elderly">
         <i class="fa-solid fa-wheelchair text-purple-500 mr-1"></i>Elderly/Children (<?= $stats['elderly_groups'] ?>)
       </button>
+      <button onclick="applyFilter('donate')" class="filter-tab-btn flex-shrink-0 px-3.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition cursor-pointer" id="tab-donate">
+        <i class="fa-solid fa-hand-holding-heart text-orange-500 mr-1"></i>Anudan / Donation (<?= $stats['donation_interested'] ?>)
+      </button>
     </div>
 
     <!-- Flash Toast -->
@@ -422,7 +432,8 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
               <tr class="hover:bg-slate-50/70 transition reg-row"
                   data-status="<?= rk_escape($status) ?>"
                   data-stay="<?= rk_escape($r['need_stay']) ?>"
-                  data-elderly="<?= rk_escape($r['has_elderly_or_children']) ?>">
+                  data-elderly="<?= rk_escape($r['has_elderly_or_children']) ?>"
+                  data-donate="<?= rk_escape($r['willing_to_donate'] ?? 'No') ?>">
 
                 <!-- Guest -->
                 <td class="px-4 py-3.5 align-top">
@@ -480,6 +491,12 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
                   <?php if ($r['has_elderly_or_children'] === 'Yes'): ?>
                     <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 font-bold text-[10.5px]">
                       <i class="fa-solid fa-wheelchair"></i> Special Care (Elderly/Child)
+                    </div>
+                  <?php endif; ?>
+                  <?php if (($r['willing_to_donate'] ?? 'No') === 'Yes'): ?>
+                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[10.5px]">
+                      <i class="fa-solid fa-hand-holding-heart text-orange-600"></i>
+                      Anudan: Yes<?= !empty($r['donation_details']) ? ' (' . rk_escape($r['donation_details']) . ')' : '' ?>
                     </div>
                   <?php endif; ?>
                   <?php if (!empty($r['special_notes'])): ?>
@@ -540,7 +557,8 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
           <div class="p-4 space-y-2.5 reg-row"
                data-status="<?= rk_escape($status) ?>"
                data-stay="<?= rk_escape($r['need_stay']) ?>"
-               data-elderly="<?= rk_escape($r['has_elderly_or_children']) ?>">
+               data-elderly="<?= rk_escape($r['has_elderly_or_children']) ?>"
+               data-donate="<?= rk_escape($r['willing_to_donate'] ?? 'No') ?>">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="px-2 py-0.5 rounded bg-orange-50 text-orange-800 border border-orange-200 text-[10px] font-extrabold"><?= rk_escape($r['registration_code']) ?></span>
@@ -556,6 +574,9 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
               <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">Food: <?= $r['need_food'] === 'Yes' ? intval($r['food_persons']) : 'No' ?></span>
               <?php if (!empty($r['room_number'])): ?>
                 <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Room: <?= rk_escape($r['room_number']) ?></span>
+              <?php endif; ?>
+              <?php if (($r['willing_to_donate'] ?? 'No') === 'Yes'): ?>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-bold">Anudan: Yes<?= !empty($r['donation_details']) ? ' (' . rk_escape($r['donation_details']) . ')' : '' ?></span>
               <?php endif; ?>
             </div>
 
@@ -690,6 +711,7 @@ function filterRows() {
     const status = row.dataset.status;
     const stay = row.dataset.stay;
     const elderly = row.dataset.elderly;
+    const donate = row.dataset.donate;
     const text = row.innerText.toLowerCase();
 
     let matchTab = true;
@@ -699,6 +721,8 @@ function filterRows() {
       matchTab = (stay === 'Yes');
     } else if (currentFilter === 'elderly') {
       matchTab = (elderly === 'Yes');
+    } else if (currentFilter === 'donate') {
+      matchTab = (donate === 'Yes');
     }
 
     const matchSearch = query === '' || text.includes(query);
@@ -750,6 +774,7 @@ function openRespondModal(data) {
       <div><b>Food:</b> ${data.need_food === 'Yes' ? 'Yes (' + data.food_persons + ' persons)' : 'No'}</div>
     </div>
     ${data.has_elderly_or_children === 'Yes' ? '<div class="text-purple-700 font-bold pt-1"><i class="fa-solid fa-wheelchair mr-1"></i>Has Elderly / Children needing special care</div>' : ''}
+    ${data.willing_to_donate === 'Yes' ? '<div class="text-orange-800 font-bold pt-1"><i class="fa-solid fa-hand-holding-heart mr-1"></i>Chhatralaya Anudan Interested: Yes' + (data.donation_details ? ' (' + escapeHtml(data.donation_details) + ')' : '') + '</div>' : ''}
     ${data.special_notes ? '<div class="pt-1 text-slate-700 border-t border-slate-200 mt-1"><b>Guest Note:</b> ' + escapeHtml(data.special_notes) + '</div>' : ''}
   `;
   document.getElementById('mGuestSummary').innerHTML = summaryHtml;

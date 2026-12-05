@@ -33,6 +33,8 @@ $old = [
     'need_food' => 'Yes',
     'food_persons' => '1',
     'has_elderly_or_children' => 'No',
+    'willing_to_donate' => 'No',
+    'donation_details' => '',
     'special_notes' => '',
     'preferred_language' => ($_GET['lang'] ?? 'hi') === 'gu' ? 'gu' : 'hi',
 ];
@@ -59,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
         'need_food' => trim((string)($_POST['need_food'] ?? '')),
         'food_persons' => trim((string)($_POST['food_persons'] ?? '0')),
         'has_elderly_or_children' => trim((string)($_POST['has_elderly_or_children'] ?? '')),
+        'willing_to_donate' => trim((string)($_POST['willing_to_donate'] ?? 'No')),
+        'donation_details' => trim((string)($_POST['donation_details'] ?? '')),
         'special_notes' => trim((string)($_POST['special_notes'] ?? '')),
         'preferred_language' => $lang,
     ];
@@ -130,6 +134,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
     }
 
     $hasElderly = ($old['has_elderly_or_children'] === 'Yes') ? 'Yes' : 'No';
+    $willingDonate = ($old['willing_to_donate'] === 'Yes') ? 'Yes' : 'No';
+    $donateDetailsOrNull = ($willingDonate === 'Yes' && $old['donation_details'] !== '') ? $old['donation_details'] : null;
 
     if (empty($errors)) {
         mysqli_begin_transaction($con);
@@ -139,8 +145,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
                     full_name, mobile, email, village_city, tehsil, district,
                     total_members, arrival_date, arrival_other, departure_date, departure_other,
                     need_stay, stay_persons, need_food, food_persons,
-                    has_elderly_or_children, special_notes, preferred_language, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+                    has_elderly_or_children, willing_to_donate, donation_details,
+                    special_notes, preferred_language, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
             ");
 
             if (!$stmt) {
@@ -153,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
             $notesOrNull = $old['special_notes'] !== '' ? $old['special_notes'] : null;
 
             $stmt->bind_param(
-                'ssssssisssssisssss',
+                'ssssssisssssisssssss',
                 $old['full_name'],
                 $old['mobile'],
                 $emailOrNull,
@@ -170,6 +177,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
                 $needFood,
                 $foodPersons,
                 $hasElderly,
+                $willingDonate,
+                $donateDetailsOrNull,
                 $notesOrNull,
                 $lang
             );
@@ -209,6 +218,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
                     'stay_persons' => $stayPersons,
                     'need_food' => $needFood,
                     'food_persons' => $foodPersons,
+                    'willing_to_donate' => $willingDonate,
+                    'donation_details' => $donateDetailsOrNull,
                     'preferred_language' => $lang,
                 ];
                 send_ramkatha_guest_email($guestData, 'received');
@@ -493,6 +504,17 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
                 <?= $submittedGuest['need_food'] === 'Yes'
                     ? ($activeLang === 'gu' ? 'હા (' . intval($submittedGuest['food_persons']) . ' વ્યક્તિ)' : 'हां (' . intval($submittedGuest['food_persons']) . ' व्यक्ति)')
                     : ($activeLang === 'gu' ? 'ના' : 'नहीं') ?>
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 px-5 py-3 gap-1 bg-slate-50/50">
+              <span class="text-slate-500 font-medium" data-i18n="donateSummaryLabel">छात्रालय में अनुदान करने में इच्छुक</span>
+              <span class="font-bold text-orange-800">
+                <?php if (($submittedGuest['willing_to_donate'] ?? 'No') === 'Yes'): ?>
+                  <?= $activeLang === 'gu' ? 'હા' : 'हां' ?>
+                  <?= !empty($submittedGuest['donation_details']) ? ' (' . rk_escape($submittedGuest['donation_details']) . ')' : '' ?>
+                <?php else: ?>
+                  <?= $activeLang === 'gu' ? 'ના' : 'नहीं' ?>
+                <?php endif; ?>
               </span>
             </div>
           </div>
@@ -790,18 +812,47 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
           </section>
 
           <!-- SECTION 4 -->
-          <section class="space-y-4">
+          <section class="space-y-5">
             <div class="flex items-center gap-3 pb-2 border-b border-orange-100">
               <span class="section-badge w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm shadow-sm">4</span>
               <h2 class="text-lg sm:text-xl font-extrabold text-orange-950" data-i18n="sec4Title">4. अन्य जानकारी</h2>
             </div>
 
+            <!-- 14. Chhatralaya Anudan (Donation Willingness) -->
+            <div class="bg-orange-50/60 border border-orange-200/80 rounded-2xl p-4 sm:p-5 space-y-3">
+              <label class="block text-sm font-bold text-orange-950">
+                <i class="fa-solid fa-hand-holding-heart text-orange-600 mr-1.5"></i>
+                <span data-i18n="q14Label">14. क्या आप छात्रालय में अनुदान करने में इच्छुक हैं?</span>
+              </label>
+              <div class="grid grid-cols-2 sm:w-1/2 gap-3">
+                <label class="radio-card bg-white">
+                  <input type="radio" name="willing_to_donate" value="Yes" class="accent-orange-600 w-4 h-4"
+                    <?= $old['willing_to_donate'] === 'Yes' ? 'checked' : '' ?> onchange="toggleDonationField()" />
+                  <span class="text-sm font-medium" data-i18n="optYes">हां</span>
+                </label>
+                <label class="radio-card bg-white">
+                  <input type="radio" name="willing_to_donate" value="No" class="accent-orange-600 w-4 h-4"
+                    <?= $old['willing_to_donate'] === 'No' ? 'checked' : '' ?> onchange="toggleDonationField()" />
+                  <span class="text-sm font-medium" data-i18n="optNo">नहीं</span>
+                </label>
+              </div>
+              <div id="donation_details_wrap" class="<?= $old['willing_to_donate'] === 'Yes' ? '' : 'hidden' ?> pt-1">
+                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="q14DetailLabel">
+                  अनुदान राशि या सहयोग विवरण (वैकल्पिक) :
+                </label>
+                <input type="text" name="donation_details" id="donation_details" maxlength="255"
+                  value="<?= rk_escape($old['donation_details']) ?>"
+                  data-i18n-placeholder="q14DetailPh"
+                  placeholder="जैसे: ₹1100, ₹5100 या अन्य सहयोग विवरण" class="input-field bg-white" />
+              </div>
+            </div>
+
             <div>
-              <label class="block text-sm font-bold text-slate-800 mb-1.5" data-i18n="q14Label">
-                14. कोई विशेष सूचना या आवश्यक जानकारी :
+              <label class="block text-sm font-bold text-slate-800 mb-1.5" data-i18n="q15Label">
+                15. कोई विशेष सूचना या आवश्यक जानकारी :
               </label>
               <textarea name="special_notes" rows="3" maxlength="1000"
-                data-i18n-placeholder="q14Ph"
+                data-i18n-placeholder="q15Ph"
                 placeholder="यदि कोई विशेष आवश्यकता, स्वास्थ्य संबंधी सूचना या अन्य विवरण हो तो यहाँ लिखें..."
                 class="input-field resize-y"><?= rk_escape($old['special_notes']) ?></textarea>
             </div>
@@ -891,8 +942,11 @@ const TRANSLATIONS = {
     optNo: 'नहीं',
     personsPh: 'व्यक्तियों की संख्या',
     sec4Title: '4. अन्य जानकारी',
-    q14Label: '14. कोई विशेष सूचना या आवश्यक जानकारी :',
-    q14Ph: 'यदि कोई विशेष आवश्यकता, स्वास्थ्य संबंधी सूचना या अन्य विवरण हो तो यहाँ लिखें...',
+    q14Label: '14. क्या आप छात्रालय में अनुदान करने में इच्छुक हैं?',
+    q14DetailLabel: 'अनुदान राशि या सहयोग विवरण (वैकल्पिक) :',
+    q14DetailPh: 'जैसे: ₹1100, ₹5100 या अन्य सहयोग विवरण',
+    q15Label: '15. कोई विशेष सूचना या आवश्यक जानकारी :',
+    q15Ph: 'यदि कोई विशेष आवश्यकता, स्वास्थ्य संबंधी सूचना या अन्य विवरण हो तो यहाँ लिखें...',
     appealTitle: 'महत्वपूर्ण निवेदन',
     appeal1: 'सभी अतिथियों से विनम्र निवेदन है कि भोजन एवं आवास की उचित व्यवस्था सुनिश्चित करने के लिए सही जानकारी अवश्य भरें।',
     appeal2: 'आपके द्वारा दी गई जानकारी के आधार पर ही अतिथियों की संख्या का अनुमान लगाकर आवश्यक व्यवस्थाएं की जाएंगी।',
@@ -907,6 +961,7 @@ const TRANSLATIONS = {
     locSummaryLabel: 'स्थान (गांव / तहसील / जिला)',
     staySummaryLabel: 'आवास व्यवस्था',
     foodSummaryLabel: 'भोजन व्यवस्था',
+    donateSummaryLabel: 'छात्रालय में अनुदान करने में इच्छुक',
     printBtn: 'प्रिंट / सेव करें',
     newRegBtn: 'नया पंजीकरण भरें',
   },
@@ -956,8 +1011,11 @@ const TRANSLATIONS = {
     optNo: 'ના',
     personsPh: 'વ્યક્તિઓની સંખ્યા',
     sec4Title: '૪. અન્ય માહિતી',
-    q14Label: '૧૪. કોઈ વિશેષ સૂચના કે જરૂરી માહિતી :',
-    q14Ph: 'જો કોઈ વિશેષ જરૂરિયાત, આરોગ્ય સંબંધિત માહિતી કે અન્ય વિગત હોય તો અહીં લખો...',
+    q14Label: '૧૪. શું તમે છાત્રાલયમાં અનુદાન કરવામાં ઈચ્છુક છો?',
+    q14DetailLabel: 'અનુદાન રકમ અથવા સહયોગ વિગત (વૈકલ્પિક) :',
+    q14DetailPh: 'જેમ કે: ₹1100, ₹5100 અથવા અન્ય સહયોગ વિગત',
+    q15Label: '૧૫. કોઈ વિશેષ સૂચના કે જરૂરી માહિતી :',
+    q15Ph: 'જો કોઈ વિશેષ જરૂરિયાત, આરોગ્ય સંબંધિત માહિતી કે અન્ય વિગત હોય તો અહીં લખો...',
     appealTitle: 'મહત્વપૂર્ણ વિનંતી',
     appeal1: 'સર્વે અતિથિઓને નમ્ર વિનંતી છે કે ભોજન અને આવાસની યોગ્ય વ્યવસ્થા સુનિશ્ચિત કરવા માટે સાચી માહિતી અવશ્ય ભરો.',
     appeal2: 'તમારા દ્વારા આપવામાં આવેલી માહિતીના આધારે જ અતિથિઓની સંખ્યાનો અંદાજ લગાવીને જરૂરી વ્યવસ્થાઓ કરવામાં આવશે.',
@@ -972,6 +1030,7 @@ const TRANSLATIONS = {
     locSummaryLabel: 'સ્થળ (ગામ / તાલુકો / જિલ્લો)',
     staySummaryLabel: 'આવાસ વ્યવસ્થા',
     foodSummaryLabel: 'ભોજન વ્યવસ્થા',
+    donateSummaryLabel: 'છાત્રાલયમાં અનુદાન કરવામાં ઈચ્છુક',
     printBtn: 'પ્રિન્ટ / સેવ કરો',
     newRegBtn: 'નવી નોંધણી ભરો',
   }
@@ -1043,6 +1102,17 @@ function togglePersonsField(type) {
   }
 }
 
+function toggleDonationField() {
+  const checked = document.querySelector('input[name="willing_to_donate"]:checked');
+  const wrap = document.getElementById('donation_details_wrap');
+  if (!wrap) return;
+  if (checked && checked.value === 'Yes') {
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   const urlLang = urlParams.get('lang');
@@ -1058,6 +1128,7 @@ document.addEventListener('DOMContentLoaded', () => {
   toggleOtherInput('departure');
   togglePersonsField('stay');
   togglePersonsField('food');
+  toggleDonationField();
 
   // Enable stay/food inputs before submit so POST sends 0 cleanly if disabled
   const form = document.getElementById('ramkathaForm');
