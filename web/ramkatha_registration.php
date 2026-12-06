@@ -24,9 +24,9 @@ $old = [
     'tehsil' => '',
     'district' => '',
     'total_members' => '1',
-    'arrival_date' => '08 दिसंबर 2026',
+    'arrival_date' => '08 जनवरी 2027',
     'arrival_other' => '',
-    'departure_date' => '09 दिसंबर 2026',
+    'departure_date' => '09 जनवरी 2027',
     'departure_other' => '',
     'need_stay' => 'Yes',
     'stay_persons' => '1',
@@ -101,14 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
         $errors[] = $lang === 'gu' ? 'કુલ સભ્યોની સંખ્યા ઓછામાં ઓછી 1 હોવી જોઈએ.' : 'कुल सदस्यों की संख्या कम से कम 1 होनी चाहिए।';
     }
 
-    $validArrivals = ['08 दिसंबर 2026', '09 दिसंबर 2026', 'अन्य'];
+    $validArrivals = ['08 जनवरी 2027', '09 जनवरी 2027', 'अन्य'];
     if (!in_array($old['arrival_date'], $validArrivals, true)) {
         $errors[] = $lang === 'gu' ? 'કૃપા કરીને આગમન તારીખ પસંદ કરો.' : 'कृपया राजकोट पहुंचने की तिथि चुनें।';
     } elseif ($old['arrival_date'] === 'अन्य' && $old['arrival_other'] === '') {
         $errors[] = $lang === 'gu' ? 'કૃપા કરીને આગમનની અન્ય તારીખ/વિગત લખો.' : 'कृपया आगमन की अन्य तिथि/विवरण लिखें।';
     }
 
-    $validDepartures = ['09 दिसंबर 2026', '10 दिसंबर 2026', 'अन्य'];
+    $validDepartures = ['09 जनवरी 2027', '10 जनवरी 2027', 'अन्य'];
     if (!in_array($old['departure_date'], $validDepartures, true)) {
         $errors[] = $lang === 'gu' ? 'કૃપા કરીને પ્રસ્થાન તારીખ પસંદ કરો.' : 'कृपया राजकोट से प्रस्थान की तिथि चुनें।';
     } elseif ($old['departure_date'] === 'अन्य' && $old['departure_other'] === '') {
@@ -190,7 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_registration']
             $newId = $stmt->insert_id;
             $stmt->close();
 
-            $regCode = 'RK-2026-' . str_pad((string)$newId, 4, '0', STR_PAD_LEFT);
+            $regCode = 'RK-2027-' . str_pad((string)$newId, 4, '0', STR_PAD_LEFT);
             $upd = $con->prepare("UPDATE tbl_ramkatha_registrations SET registration_code = ? WHERE id = ?");
             $upd->bind_param('si', $regCode, $newId);
             $upd->execute();
@@ -429,7 +429,7 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
         </div>
         <div class="hero-pill inline-flex items-center gap-2 backdrop-blur-sm px-4 py-2 rounded-xl">
           <i class="fa-solid fa-calendar-days" style="color: #FCD34D;"></i>
-          <span data-i18n="dateLine">दिनांक : 09 दिसंबर 2026</span>
+          <span data-i18n="dateLine">दिनांक : 09 जनवरी 2027</span>
         </div>
       </div>
     </header>
@@ -668,14 +668,14 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
               </label>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label class="radio-card">
-                  <input type="radio" name="arrival_date" value="08 दिसंबर 2026" class="accent-orange-600 w-4 h-4"
-                    <?= $old['arrival_date'] === '08 दिसंबर 2026' ? 'checked' : '' ?> onchange="toggleOtherInput('arrival')" />
-                  <span class="text-sm font-medium" data-i18n="optDec08">08 दिसंबर 2026</span>
+                  <input type="radio" name="arrival_date" value="08 जनवरी 2027" class="accent-orange-600 w-4 h-4"
+                    <?= $old['arrival_date'] === '08 जनवरी 2027' ? 'checked' : '' ?> onchange="toggleOtherInput('arrival')" />
+                  <span class="text-sm font-medium" data-i18n="optJan08">08 जनवरी 2027</span>
                 </label>
                 <label class="radio-card">
-                  <input type="radio" name="arrival_date" value="09 दिसंबर 2026" class="accent-orange-600 w-4 h-4"
-                    <?= $old['arrival_date'] === '09 दिसंबर 2026' ? 'checked' : '' ?> onchange="toggleOtherInput('arrival')" />
-                  <span class="text-sm font-medium" data-i18n="optDec09">09 दिसंबर 2026</span>
+                  <input type="radio" name="arrival_date" value="09 जनवरी 2027" class="accent-orange-600 w-4 h-4"
+                    <?= $old['arrival_date'] === '09 जनवरी 2027' ? 'checked' : '' ?> onchange="toggleOtherInput('arrival')" />
+                  <span class="text-sm font-medium" data-i18n="optJan09">09 जनवरी 2027</span>
                 </label>
                 <label class="radio-card">
                   <input type="radio" name="arrival_date" value="अन्य" class="accent-orange-600 w-4 h-4"
@@ -698,14 +698,14 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
               </label>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label class="radio-card">
-                  <input type="radio" name="departure_date" value="09 दिसंबर 2026" class="accent-orange-600 w-4 h-4"
-                    <?= $old['departure_date'] === '09 दिसंबर 2026' ? 'checked' : '' ?> onchange="toggleOtherInput('departure')" />
-                  <span class="text-sm font-medium" data-i18n="optDec09">09 दिसंबर 2026</span>
+                  <input type="radio" name="departure_date" value="09 जनवरी 2027" class="accent-orange-600 w-4 h-4"
+                    <?= $old['departure_date'] === '09 जनवरी 2027' ? 'checked' : '' ?> onchange="toggleOtherInput('departure')" />
+                  <span class="text-sm font-medium" data-i18n="optJan09">09 जनवरी 2027</span>
                 </label>
                 <label class="radio-card">
-                  <input type="radio" name="departure_date" value="10 दिसंबर 2026" class="accent-orange-600 w-4 h-4"
-                    <?= $old['departure_date'] === '10 दिसंबर 2026' ? 'checked' : '' ?> onchange="toggleOtherInput('departure')" />
-                  <span class="text-sm font-medium" data-i18n="optDec10">10 दिसंबर 2026</span>
+                  <input type="radio" name="departure_date" value="10 जनवरी 2027" class="accent-orange-600 w-4 h-4"
+                    <?= $old['departure_date'] === '10 जनवरी 2027' ? 'checked' : '' ?> onchange="toggleOtherInput('departure')" />
+                  <span class="text-sm font-medium" data-i18n="optJan10">10 जनवरी 2027</span>
                 </label>
                 <label class="radio-card">
                   <input type="radio" name="departure_date" value="अन्य" class="accent-orange-600 w-4 h-4"
@@ -903,7 +903,7 @@ const TRANSLATIONS = {
     mainTitle: 'पूज्य श्री मोरारी बापू की रामकथा – राजकोट',
     subTitle: 'अतिथि पंजीकरण फॉर्म',
     venueLine: 'स्थान : सीताराम छात्रालय, राजकोट',
-    dateLine: 'दिनांक : 09 दिसंबर 2026',
+    dateLine: 'दिनांक : 09 जनवरी 2027',
     intro1: 'पूज्य श्री मोरारी बापू की पावन रामकथा के अवसर पर राजकोट के बाहर से आने वाले अतिथियों के लिए सीताराम छात्रालय में ठहरने एवं भोजन की व्यवस्था की जा रही है।',
     intro2: 'व्यवस्था को सुचारु रूप से संचालित करने तथा आने वाले अतिथियों की संख्या का पूर्व अनुमान प्राप्त करने के लिए कृपया नीचे दी गई जानकारी भरें।',
     sec1Title: '1. अतिथि की व्यक्तिगत जानकारी',
@@ -926,9 +926,9 @@ const TRANSLATIONS = {
     sec2Title: '2. आगमन एवं प्रस्थान की जानकारी',
     q7Label: '7. आप राजकोट कब पहुंचेंगे?',
     q8Label: '8. आप राजकोट से कब प्रस्थान करेंगे?',
-    optDec08: '08 दिसंबर 2026',
-    optDec09: '09 दिसंबर 2026',
-    optDec10: '10 दिसंबर 2026',
+    optJan08: '08 जनवरी 2027',
+    optJan09: '09 जनवरी 2027',
+    optJan10: '10 जनवरी 2027',
     optOther: 'अन्य',
     arrOtherPh: 'कृपया पहुंचने की तिथि व संभावित समय लिखें',
     depOtherPh: 'कृपया प्रस्थान की तिथि व संभावित समय लिखें',
@@ -972,7 +972,7 @@ const TRANSLATIONS = {
     mainTitle: 'પૂજ્ય શ્રી મોરારી બાપુની રામકથા – રાજકોટ',
     subTitle: 'અતિથિ નોંધણી ફોર્મ',
     venueLine: 'સ્થળ : સીતારામ છાત્રાલય, રાજકોટ',
-    dateLine: 'તારીખ : 09 ડિસેમ્બર 2026',
+    dateLine: 'તારીખ : 09 જાન્યુઆરી 2027',
     intro1: 'પૂજ્ય શ્રી મોરારી બાપુની પાવન રામકથાના પ્રસંગે રાજકોટ બહારથી પધારનારા અતિથિઓ માટે સીતારામ છાત્રાલયમાં રહેવાની તથા ભોજનની વ્યવસ્થા કરવામાં આવી રહી છે.',
     intro2: 'વ્યવસ્થાને સુચારુ રૂપે ચલાવવા તથા આવનાર અતિથિઓની સંખ્યાનો પૂર્વ અંદાજ મેળવવા માટે કૃપા કરીને નીચે આપેલી માહિતી ભરો.',
     sec1Title: '૧. અતિથિની વ્યક્તિગત માહિતી',
@@ -995,9 +995,9 @@ const TRANSLATIONS = {
     sec2Title: '૨. આગમન અને પ્રસ્થાનની માહિતી',
     q7Label: '૭. તમે રાજકોટ ક્યારે પહોંચશો?',
     q8Label: '૮. તમે રાજકોટથી ક્યારે પ્રસ્થાન કરશો?',
-    optDec08: '08 ડિસેમ્બર 2026',
-    optDec09: '09 ડિસેમ્બર 2026',
-    optDec10: '10 ડિસેમ્બર 2026',
+    optJan08: '08 જાન્યુઆરી 2027',
+    optJan09: '09 જાન્યુઆરી 2027',
+    optJan10: '10 જાન્યુઆરી 2027',
     optOther: 'અન્ય',
     arrOtherPh: 'કૃપા કરીને પહોંચવાની તારીખ અને અંદાજિત સમય લખો',
     depOtherPh: 'કૃપા કરીને પ્રસ્થાનની તારીખ અને અંદાજિત સમય લખો',

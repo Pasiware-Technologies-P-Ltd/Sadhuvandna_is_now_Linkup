@@ -279,7 +279,7 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
         <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold uppercase tracking-wider text-amber-100 mb-2">
-          <i class="fa-solid fa-om"></i> पूज्य श्री मोरारी बापू की रामकथा – राजकोट (09 दिसंबर 2026)
+          <i class="fa-solid fa-om"></i> पूज्य श्री मोरारी बापू की रामकथा – राजकोट (09 जनवरी 2027)
         </div>
         <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">अतिथि पंजीकरण प्रबंधन (Ramkatha Guest Portal)</h2>
         <p class="text-xs sm:text-sm text-orange-100 mt-1">सीताराम छात्रालय, राजकोट में ठहरने व भोजन की व्यवस्था हेतु अतिथि पंजीकरण, सीट/रूम आवंटन एवं ईमेल सूचना।</p>
@@ -598,7 +598,7 @@ $publicFormUrl = "{$scheme}://{$host}{$basePath}/ramkatha_registration";
   <div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
     <div class="px-6 py-4 bg-gradient-to-r from-orange-700 to-amber-600 text-white flex items-center justify-between">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-200" id="mRegCode">RK-2026-0000</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-200" id="mRegCode">RK-2027-0000</div>
         <h3 class="text-lg font-extrabold" id="mGuestName">Guest Name</h3>
       </div>
       <button type="button" onclick="closeRespondModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer">
