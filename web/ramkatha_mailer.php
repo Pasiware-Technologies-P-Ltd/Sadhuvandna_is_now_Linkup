@@ -85,6 +85,7 @@ if (!function_exists('rk_build_email_template')) {
             'greeting'  => "આદરણીય <b>{$name}</b> જી,",
             'committee' => 'આયોજન વ્યવસ્થા સમિતિ',
             'place'     => 'સીતારામ છાત્રાલય, રાજકોટ',
+            'samaj'     => 'શ્રી માર્ગી વૈષ્ણવ સાધુ સમાજ રાજકોટ',
             'regLabel'  => 'નોંધણી ક્રમાંક',
             'memLabel'  => 'કુલ સભ્યો',
             'locLabel'  => 'ગામ / જિલ્લો',
@@ -103,6 +104,7 @@ if (!function_exists('rk_build_email_template')) {
             'greeting'  => "आदरणीय <b>{$name}</b> जी,",
             'committee' => 'आयोजन व्यवस्था समिति',
             'place'     => 'सीताराम छात्रालय, राजकोट',
+            'samaj'     => 'श्री मार्गी वैष्णव साधु समाज राजकोट',
             'regLabel'  => 'पंजीकरण क्रमांक',
             'memLabel'  => 'कुल सदस्य',
             'locLabel'  => 'गांव / जिला',
@@ -275,6 +277,7 @@ if (!function_exists('rk_build_email_template')) {
               <div style='border-top:1px dashed #CBD5E1; padding-top:14px;'>
                 <div style='font-weight:800; color:#9A3412;'>{$t['committee']}</div>
                 <div style='font-size:13.5px; color:#475569; font-weight:600;'>{$t['place']}</div>
+                <div style='font-size:13.5px; color:#9A3412; font-weight:700; margin-top:2px;'>{$t['samaj']}</div>
                 <div style='font-size:14px; color:#C2410C; font-weight:800; margin-top:4px;'>{$t['jai']}</div>
               </div>
             </td>

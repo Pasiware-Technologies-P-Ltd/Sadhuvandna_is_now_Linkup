@@ -428,6 +428,10 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
           <span data-i18n="venueLine">स्थान : सीताराम छात्रालय, राजकोट</span>
         </div>
         <div class="hero-pill inline-flex items-center gap-2 backdrop-blur-sm px-4 py-2 rounded-xl">
+          <i class="fa-solid fa-gopuram" style="color: #FCD34D;"></i>
+          <span data-i18n="samajLine">श्री मार्गी वैष्णव साधु समाज राजकोट</span>
+        </div>
+        <div class="hero-pill inline-flex items-center gap-2 backdrop-blur-sm px-4 py-2 rounded-xl">
           <i class="fa-solid fa-calendar-days" style="color: #FCD34D;"></i>
           <span data-i18n="dateLine">दिनांक : 09 जनवरी 2027</span>
         </div>
@@ -888,6 +892,7 @@ if (isset($_GET['submitted']) && $_GET['submitted'] === '1' && !empty($_GET['cod
     <footer class="bg-orange-50/70 border-t border-orange-100 px-6 py-6 text-center">
       <div class="text-sm sm:text-base font-extrabold text-orange-950" data-i18n="footerOrg">आयोजन व्यवस्था समिति</div>
       <div class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5" data-i18n="footerPlace">सीताराम छात्रालय, राजकोट</div>
+      <div class="text-xs sm:text-sm font-bold text-orange-900 mt-0.5" data-i18n="samajLine">श्री मार्गी वैष्णव साधु समाज राजकोट</div>
       <div class="text-sm font-extrabold text-orange-700 mt-2" data-i18n="jaiSiyaram">॥ जय सियाराम ॥</div>
     </footer>
 
@@ -903,6 +908,7 @@ const TRANSLATIONS = {
     mainTitle: 'पूज्य श्री मोरारी बापू की रामकथा – राजकोट',
     subTitle: 'अतिथि पंजीकरण फॉर्म',
     venueLine: 'स्थान : सीताराम छात्रालय, राजकोट',
+    samajLine: 'श्री मार्गी वैष्णव साधु समाज राजकोट',
     dateLine: 'दिनांक : 09 जनवरी 2027',
     intro1: 'पूज्य श्री मोरारी बापू की पावन रामकथा के अवसर पर राजकोट के बाहर से आने वाले अतिथियों के लिए सीताराम छात्रालय में ठहरने एवं भोजन की व्यवस्था की जा रही है।',
     intro2: 'व्यवस्था को सुचारु रूप से संचालित करने तथा आने वाले अतिथियों की संख्या का पूर्व अनुमान प्राप्त करने के लिए कृपया नीचे दी गई जानकारी भरें।',
@@ -972,6 +978,7 @@ const TRANSLATIONS = {
     mainTitle: 'પૂજ્ય શ્રી મોરારી બાપુની રામકથા – રાજકોટ',
     subTitle: 'અતિથિ નોંધણી ફોર્મ',
     venueLine: 'સ્થળ : સીતારામ છાત્રાલય, રાજકોટ',
+    samajLine: 'શ્રી માર્ગી વૈષ્ણવ સાધુ સમાજ રાજકોટ',
     dateLine: 'તારીખ : 09 જાન્યુઆરી 2027',
     intro1: 'પૂજ્ય શ્રી મોરારી બાપુની પાવન રામકથાના પ્રસંગે રાજકોટ બહારથી પધારનારા અતિથિઓ માટે સીતારામ છાત્રાલયમાં રહેવાની તથા ભોજનની વ્યવસ્થા કરવામાં આવી રહી છે.',
     intro2: 'વ્યવસ્થાને સુચારુ રૂપે ચલાવવા તથા આવનાર અતિથિઓની સંખ્યાનો પૂર્વ અંદાજ મેળવવા માટે કૃપા કરીને નીચે આપેલી માહિતી ભરો.',
