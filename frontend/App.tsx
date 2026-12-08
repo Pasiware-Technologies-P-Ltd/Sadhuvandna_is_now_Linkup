@@ -35,6 +35,7 @@ import { OnlineProvider } from './src/context/OnlineContext';
 import { BadgeProvider } from './src/context/BadgeContext';
 import UploadProgressBanner from './src/components/UploadProgressBanner';
 import CustomAlertManager, { CustomAlertProvider } from './src/components/CustomAlert';
+import AppUpdateChecker from './src/components/AppUpdateChecker';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 
@@ -263,6 +264,7 @@ export default function App() {
                     <ThemedAppContent initialRoute={initialRoute} linking={linking} />
                     <UploadProgressBanner />
                     <CustomAlertProvider />
+                    <AppUpdateChecker />
                   </BadgeProvider>
                 </OnlineProvider>
               </UploadProvider>
