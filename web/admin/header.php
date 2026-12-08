@@ -195,6 +195,10 @@ if (!isset($_SESSION['admin_id'])) {
         </a>
 
         <div class="sidebar-section">Tools</div>
+        <a href="admin_coins_withdrawals.php" class="sidebar-link <?= ($currentPage == 'admin_coins_withdrawals.php') ? 'active' : '' ?>">
+            <i class="fa-solid fa-coins w-5 text-center"></i>
+            <span class="font-medium text-sm">LC Coins & Withdrawals</span>
+        </a>
         <a href="admin_wallet.php" class="sidebar-link <?= ($currentPage == 'admin_wallet.php') ? 'active' : '' ?>">
             <i class="fa-solid fa-wallet w-5 text-center"></i>
             <span class="font-medium text-sm">Wallet & Revenue</span>

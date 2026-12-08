@@ -43,6 +43,9 @@ export type RootStackParamList = {
   ApplyJob: { jobId: string };
   Settings: undefined;
   ChangePassword: undefined;
+  WithdrawalSettings: undefined;
+  CoinWallet: undefined;
+  ReelsWatchHistory: undefined;
   AgoraCall: { channelId: string, isVideo: boolean, isCaller: boolean, otherUserId: string, myProfileIdFallback?: number };
   FestivalPoster: undefined;
   Search: undefined;

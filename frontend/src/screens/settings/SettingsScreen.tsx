@@ -178,6 +178,8 @@ const SettingsScreen = ({ navigation }: any) => {
             title: t('account'),
             items: [
                 { label: t('editProfile'), icon: "person-outline", action: () => navigation.navigate(user?.is_business == 1 ? 'EditBusinessPage' : 'EditProfile') },
+                { label: 'Withdrawal Account Settings', icon: "card-outline", action: () => navigation.navigate('WithdrawalSettings') },
+                { label: 'LC Coin Wallet & Withdraw', icon: "wallet-outline", action: () => navigation.navigate('CoinWallet'), color: '#D97706' },
             ]
         },
         {

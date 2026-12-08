@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, Dimensions, ActivityIndicator, StyleSheet, Alert, Animated, Platform, StatusBar, Easing } from 'react-native';
+import { View, Text, TouchableOpacity, Dimensions, ActivityIndicator, StyleSheet, Alert, Animated, Platform, StatusBar, Easing, DeviceEventEmitter, AppState } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Audio } from 'expo-av';
@@ -13,6 +13,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as VideoThumbnails from 'expo-video-thumbnails';
 import api, { API_BASE_URL, WEBSITE_URL, BASE_URL_ROOT } from '../../services/api';
+import reelRewardSyncService from '../../services/ReelRewardSyncService';
 import { useBadge } from '../../context/BadgeContext';
 import MatrimonyRingsIcon from '../../components/MatrimonyRingsIcon';
 import NewsPaperIcon from '../../components/NewsPaperIcon';
@@ -176,7 +177,7 @@ const NativeAudioItem = ({ url, startTime, duration, shouldPlay, onReady }: any)
     return null;
 };
 
-const ReelsItem = ({ item, index, activeIndex, focused, currentUserId, layoutHeight, onUserPress, onCommentPress, onDelete }: any) => {
+const ReelsItem = ({ item, index, activeIndex, focused, currentUserId, layoutHeight, onUserPress, onCommentPress, onDelete, onReelRewarded }: any) => {
     const active = index === activeIndex;
     const isNearby = (index - activeIndex) >= -1 && (index - activeIndex) <= 1; // Preload 1 ahead silently
     const videoRef = useRef<any>(null);
@@ -217,6 +218,9 @@ const ReelsItem = ({ item, index, activeIndex, focused, currentUserId, layoutHei
     const [reporting, setReporting] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const isSliding = useRef(false);
+    const activeWatchMsRef = useRef<number>(0);
+    const lastTickRef = useRef<number>(0);
+    const rewardTriggeredRef = useRef<boolean>(false);
 
     const submitReport = async () => {
         if (!reportReason.trim()) {
@@ -256,7 +260,28 @@ const ReelsItem = ({ item, index, activeIndex, focused, currentUserId, layoutHei
         setDuration(0);
         setPosition(0);
         setIsBuffering(false);
+        activeWatchMsRef.current = 0;
+        lastTickRef.current = 0;
+        rewardTriggeredRef.current = false;
     }, [item.id, item.user_liked, item.likes, item.is_saved, item.user_saved]);
+
+    const recordReelWatch = useCallback(async (durationMs: number, watchedMs: number) => {
+        if (!currentUserId || !item?.id) return;
+        try {
+            // Store locally in AsyncStorage (ZERO per-reel API call; synced in one batch later)
+            const res = await reelRewardSyncService.queueWatchedReel(
+                String(currentUserId),
+                String(item.id),
+                durationMs,
+                watchedMs
+            );
+            if (res.queued && onReelRewarded) {
+                onReelRewarded({ pendingCount: res.pendingCount });
+            }
+        } catch (e) {
+            // Silently ignore local storage error
+        }
+    }, [currentUserId, item?.id, onReelRewarded]);
 
     const toggleSave = async () => {
         const nextSaved = !saved;
@@ -355,6 +380,7 @@ const ReelsItem = ({ item, index, activeIndex, focused, currentUserId, layoutHei
         if (!active || !focused) {
             setPaused(false);
             tapCount.current = 0;
+            lastTickRef.current = 0;
             if (timer.current) clearTimeout(timer.current);
             if (!focused) {
                 videoRef.current?.unloadAsync();
@@ -590,6 +616,24 @@ const ReelsItem = ({ item, index, activeIndex, focused, currentUserId, layoutHei
                                 }
                                 if (status.isBuffering !== isBuffering) {
                                     setIsBuffering(status.isBuffering);
+                                }
+
+                                // Track real active playback time (>= 50% of reel duration -> +0.01 LC Coin)
+                                const dur = status.durationMillis || duration;
+                                if (active && focused && !paused && !status.isBuffering && !isSliding.current && status.isPlaying && dur >= 1000) {
+                                    const now = Date.now();
+                                    if (lastTickRef.current > 0) {
+                                        const delta = Math.min(now - lastTickRef.current, 1200);
+                                        activeWatchMsRef.current += delta;
+                                    }
+                                    lastTickRef.current = now;
+
+                                    if (!rewardTriggeredRef.current && currentUserId && activeWatchMsRef.current >= dur * 0.5) {
+                                        rewardTriggeredRef.current = true;
+                                        recordReelWatch(dur, activeWatchMsRef.current);
+                                    }
+                                } else {
+                                    lastTickRef.current = 0;
                                 }
                             }
                         }}
@@ -1006,6 +1050,57 @@ const ReelsScreen = ({ navigation, route }: any) => {
     const flashListRef = useRef<any>(null);
     const REELS_BATCH_SIZE = 4;
     const [refreshKey, setRefreshKey] = useState(0);
+    const [coinToast, setCoinToast] = useState<{ pendingCount: number } | null>(null);
+    const coinToastAnim = useRef(new Animated.Value(0)).current;
+    const coinToastTimerRef = useRef<any>(null);
+
+    const handleReelRewarded = useCallback((rewardData: any) => {
+        setCoinToast({
+            pendingCount: Number(rewardData.pendingCount || 1),
+        });
+        coinToastAnim.setValue(0);
+        Animated.spring(coinToastAnim, {
+            toValue: 1,
+            useNativeDriver: true,
+            friction: 6,
+        }).start();
+
+        if (coinToastTimerRef.current) clearTimeout(coinToastTimerRef.current);
+        coinToastTimerRef.current = setTimeout(() => {
+            Animated.timing(coinToastAnim, {
+                toValue: 0,
+                duration: 250,
+                useNativeDriver: true,
+            }).start(() => setCoinToast(null));
+        }, 2200);
+    }, [coinToastAnim]);
+
+    // Flush locally queued reels in ONE bulk API call when leaving Reels, app backgrounding, or unmounting
+    useEffect(() => {
+        if (!currentUserId) return;
+
+        if (!isFocused) {
+            reelRewardSyncService.flushPending(String(currentUserId)).catch(() => { });
+        }
+
+        const appStateSub = AppState.addEventListener('change', (nextState) => {
+            if (nextState === 'background' || nextState === 'inactive') {
+                reelRewardSyncService.flushPending(String(currentUserId)).catch(() => { });
+            }
+        });
+
+        return () => {
+            appStateSub.remove();
+        };
+    }, [isFocused, currentUserId]);
+
+    useEffect(() => {
+        return () => {
+            if (currentUserId) {
+                reelRewardSyncService.flushPending(String(currentUserId)).catch(() => { });
+            }
+        };
+    }, [currentUserId]);
 
     // Facebook-style silky smooth auto-collapsing top header on scroll (native driver)
     const headerAnim = useRef(new Animated.Value(0)).current;
@@ -1156,8 +1251,9 @@ const ReelsScreen = ({ navigation, route }: any) => {
             layoutHeight={layoutHeight}
             onUserPress={(uid: string) => navigation.navigate('PublicProfile', { userId: uid })}
             onCommentPress={(pid: string) => navigation.navigate('Comments', { postId: pid })}
+            onReelRewarded={handleReelRewarded}
         />
-    ), [activeIndex, isFocused, currentUserId, layoutHeight]);
+    ), [activeIndex, isFocused, currentUserId, layoutHeight, handleReelRewarded]);
 
     if (isLoading) {
         return (
@@ -1238,6 +1334,55 @@ const ReelsScreen = ({ navigation, route }: any) => {
                     </View>
                 }
             />
+
+            {coinToast && (
+                <Animated.View
+                    style={{
+                        position: 'absolute',
+                        top: statusBarHeight + 124,
+                        right: 14,
+                        zIndex: 120,
+                        opacity: coinToastAnim,
+                        transform: [{
+                            translateY: coinToastAnim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [-12, 0]
+                            })
+                        }]
+                    }}
+                >
+                    <TouchableOpacity
+                        onPress={() => navigation.navigate('CoinWallet')}
+                        activeOpacity={0.85}
+                        style={{
+                            backgroundColor: 'rgba(15, 23, 42, 0.88)',
+                            borderWidth: 1,
+                            borderColor: '#F59E0B',
+                            borderRadius: 999,
+                            paddingHorizontal: 14,
+                            paddingVertical: 8,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            shadowColor: '#000',
+                            shadowOffset: { width: 0, height: 4 },
+                            shadowOpacity: 0.3,
+                            shadowRadius: 8,
+                            elevation: 6
+                        }}
+                    >
+                        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' }}>
+                            <Ionicons name="logo-bitcoin" size={14} color="#FFF" />
+                        </View>
+                        <View>
+                            <Text style={{ color: '#FDE68A', fontSize: 12, fontWeight: '800' }}>+0.01 LC Coin</Text>
+                            <Text style={{ color: '#CBD5E1', fontSize: 10, fontWeight: '600' }}>
+                                Session: {coinToast.pendingCount} {coinToast.pendingCount === 1 ? 'reel' : 'reels'} (+{(coinToast.pendingCount * 0.01).toFixed(2)} LC)
+                            </Text>
+                        </View>
+                    </TouchableOpacity>
+                </Animated.View>
+            )}
         </View>
     );
 };

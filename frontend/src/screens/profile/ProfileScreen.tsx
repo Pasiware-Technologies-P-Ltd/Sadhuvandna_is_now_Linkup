@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Alert, Animated, Platform, StatusBar, Easing } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Alert, Animated, Platform, StatusBar, Easing, DeviceEventEmitter } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,6 +9,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import LinkUpHeader, { TOP_HEADER_COLLAPSE } from '../../components/LinkUpHeader';
 import ProfileSwitcherModal from '../../components/ProfileSwitcherModal';
+import reelRewardSyncService from '../../services/ReelRewardSyncService';
 
 const PHOTO_URL = `${WEBSITE_URL}/uploads/photo/`;
 
@@ -28,6 +29,11 @@ const ProfileScreen = ({ navigation }: any) => {
     const tabSwipe = useTabSwipe({ currentTab: 'Profile', isBusiness: user?.is_business == 1 });
     const [marriageProfile, setMarriageProfile] = useState<any>(null);
     const [followStats, setFollowStats] = useState<any>({ followers: 0, following: 0, posts: 0 });
+    const [lcStats, setLcStats] = useState<{ balance: number; total_reels_watched: number; today_reels_watched: number }>({
+        balance: 0,
+        total_reels_watched: 0,
+        today_reels_watched: 0,
+    });
     const [isSwitcherVisible, setSwitcherVisible] = useState(false);
     const { t } = useLanguage();
     const { isDarkMode, theme } = useTheme();
@@ -79,8 +85,30 @@ const ProfileScreen = ({ navigation }: any) => {
         const unsubscribe = navigation.addListener('focus', () => {
             loadUser();
         });
-        return unsubscribe;
+        const walletSub = DeviceEventEmitter.addListener('lc_wallet_updated', () => {
+            AsyncStorage.getItem('user').then(u => {
+                if (u) fetchLcStats(JSON.parse(u).id);
+            });
+        });
+        return () => {
+            unsubscribe();
+            walletSub.remove();
+        };
     }, [navigation]);
+
+    const fetchLcStats = async (uid: string) => {
+        try {
+            await reelRewardSyncService.flushPending(String(uid));
+            const res = await api.get(`get_lc_wallet.php?user_id=${uid}&t=${Date.now()}`);
+            if (res.data?.status === 'success' && res.data.wallet) {
+                setLcStats({
+                    balance: Number(res.data.wallet.balance || 0),
+                    total_reels_watched: Number(res.data.wallet.total_reels_watched || 0),
+                    today_reels_watched: Number(res.data.wallet.today_reels_watched || 0),
+                });
+            }
+        } catch (e) { }
+    };
 
     const loadUser = async () => {
         const u = await AsyncStorage.getItem('user');
@@ -97,6 +125,7 @@ const ProfileScreen = ({ navigation }: any) => {
 
             checkMarriageProfile(userData.id);
             fetchFollowStats(userData.id);
+            fetchLcStats(userData.id);
 
             // Fetch fresh details for latest photo, cover_photo, city, cast, etc.
             try {
@@ -340,6 +369,62 @@ const ProfileScreen = ({ navigation }: any) => {
                             <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#3B82F6' }}>{t('publicFeed')}</Text>
                         </TouchableOpacity>
                     </View>
+
+                    {/* Reels Watching & LC Coin Rewards Card */}
+                    <View style={{
+                        backgroundColor: isDarkMode ? '#0F172A' : '#FFFBEB',
+                        borderRadius: 18,
+                        padding: 14,
+                        borderWidth: 1,
+                        borderColor: isDarkMode ? '#334155' : '#FDE68A',
+                        marginBottom: 18,
+                        flexDirection: 'row',
+                        gap: 10
+                    }}>
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('ReelsWatchHistory')}
+                            activeOpacity={0.8}
+                            style={{
+                                flex: 1,
+                                backgroundColor: theme.card,
+                                borderRadius: 14,
+                                padding: 12,
+                                borderWidth: 1,
+                                borderColor: theme.border
+                            }}
+                        >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Text style={{ fontSize: 10.5, fontWeight: '800', color: theme.textMuted, textTransform: 'uppercase' }}>Reels Watched</Text>
+                                <Ionicons name="play-circle" size={16} color="#2563EB" />
+                            </View>
+                            <Text style={{ fontSize: 20, fontWeight: '900', color: theme.text, marginTop: 4 }}>{lcStats.total_reels_watched}</Text>
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#2563EB', marginTop: 2 }}>
+                                Today: {lcStats.today_reels_watched} • History ›
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            onPress={() => navigation.navigate('CoinWallet')}
+                            activeOpacity={0.8}
+                            style={{
+                                flex: 1,
+                                backgroundColor: theme.card,
+                                borderRadius: 14,
+                                padding: 12,
+                                borderWidth: 1,
+                                borderColor: theme.border
+                            }}
+                        >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Text style={{ fontSize: 10.5, fontWeight: '800', color: theme.textMuted, textTransform: 'uppercase' }}>LC Coin Wallet</Text>
+                                <Ionicons name="wallet" size={16} color="#D97706" />
+                            </View>
+                            <Text style={{ fontSize: 20, fontWeight: '900', color: '#D97706', marginTop: 4 }}>{lcStats.balance.toFixed(2)} LC</Text>
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#059669', marginTop: 2 }}>
+                                ₹{lcStats.balance.toFixed(2)} • Withdraw ›
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
 
                 {/* Main Content Area */}
@@ -388,6 +473,9 @@ const ProfileScreen = ({ navigation }: any) => {
                     </Text>
                     
                     <View style={{ backgroundColor: theme.card, borderRadius: 20, borderWidth: 1, borderColor: theme.border, overflow: 'hidden', marginBottom: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.02, shadowRadius: 8, elevation: 1 }}>
+                        <MenuItem label="LC Coin Wallet & Withdraw" icon="wallet-outline" iconColor="#D97706" onPress={() => navigation.navigate('CoinWallet')} />
+                        <MenuItem label="Daily Reels Watch History" icon="time-outline" iconColor="#2563EB" onPress={() => navigation.navigate('ReelsWatchHistory')} />
+                        <MenuItem label="Withdrawal Account Settings" icon="card-outline" iconColor="#059669" onPress={() => navigation.navigate('WithdrawalSettings')} />
                         <MenuItem label={t('settings')} icon="settings-outline" iconColor="#64748B" onPress={() => navigation.navigate('Settings')} />
                         <MenuItem label={t('linkoSupport')} icon="chatbubble-ellipses-outline" iconColor="#3b82f6" onPress={() => navigation.navigate('SupportChat')} isLast />
                     </View>
