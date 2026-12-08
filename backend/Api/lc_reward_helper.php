@@ -105,6 +105,7 @@ if (!function_exists('ensure_lc_reward_tables')) {
                 `id` INT AUTO_INCREMENT PRIMARY KEY,
                 `user_id` INT NOT NULL,
                 `is_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+                `manual_eligible` TINYINT(1) NOT NULL DEFAULT 0,
                 `followers_snapshot` INT NOT NULL DEFAULT 0,
                 `enabled_at` DATETIME NULL,
                 `disabled_at` DATETIME NULL,
@@ -160,6 +161,10 @@ if (!function_exists('ensure_lc_reward_tables')) {
                 error_log('[LC Reward Schema Error] ' . mysqli_error($con));
                 return false;
             }
+        }
+        $chkCol = @mysqli_query($con, "SHOW COLUMNS FROM tbl_creator_monetization LIKE 'manual_eligible'");
+        if ($chkCol && mysqli_num_rows($chkCol) === 0) {
+            @mysqli_query($con, "ALTER TABLE `tbl_creator_monetization` ADD COLUMN `manual_eligible` TINYINT(1) NOT NULL DEFAULT 0 AFTER `is_enabled`");
         }
         return true;
     }

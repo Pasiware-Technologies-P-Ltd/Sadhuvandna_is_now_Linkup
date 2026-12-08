@@ -71,6 +71,7 @@ $schemaSql = [
         `id` INT AUTO_INCREMENT PRIMARY KEY,
         `user_id` INT NOT NULL,
         `is_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+        `manual_eligible` TINYINT(1) NOT NULL DEFAULT 0,
         `followers_snapshot` INT NOT NULL DEFAULT 0,
         `enabled_at` DATETIME NULL,
         `disabled_at` DATETIME NULL,
@@ -120,6 +121,10 @@ $schemaSql = [
 ];
 foreach ($schemaSql as $qSql) {
     mysqli_query($con, $qSql);
+}
+$chkMonCol = @mysqli_query($con, "SHOW COLUMNS FROM tbl_creator_monetization LIKE 'manual_eligible'");
+if ($chkMonCol && mysqli_num_rows($chkMonCol) === 0) {
+    @mysqli_query($con, "ALTER TABLE `tbl_creator_monetization` ADD COLUMN `manual_eligible` TINYINT(1) NOT NULL DEFAULT 0 AFTER `is_enabled`");
 }
 
 if (empty($_SESSION['admin_mon_csrf'])) {
@@ -311,6 +316,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         header("Location: admin_monetization.php");
         exit;
     }
+
+    if ($action === 'toggle_manual_eligible') {
+        $targetUserId = intval($_POST['user_id'] ?? 0);
+        $mobileLookup = trim((string)($_POST['mobile_lookup'] ?? ''));
+        $unlock       = intval($_POST['manual_eligible'] ?? 1) === 1 ? 1 : 0;
+        $alsoEnable   = intval($_POST['also_enable'] ?? 0) === 1 ? 1 : 0;
+
+        if ($targetUserId <= 0 && $mobileLookup !== '') {
+            $cleanMob = preg_replace('/\D+/', '', $mobileLookup);
+            $stmtFind = $con->prepare("SELECT id FROM tbl_members WHERE mobile = ? OR id = ? LIMIT 1");
+            $lookupInt = intval($mobileLookup);
+            $stmtFind->bind_param("si", $cleanMob, $lookupInt);
+            $stmtFind->execute();
+            $fRes = $stmtFind->get_result()->fetch_assoc();
+            $stmtFind->close();
+            if ($fRes) {
+                $targetUserId = intval($fRes['id']);
+            }
+        }
+
+        if ($targetUserId <= 0) {
+            $_SESSION['mon_msg'] = 'Please enter a valid Mobile Number or select a creator.';
+            $_SESSION['mon_msg_type'] = 'error';
+            header("Location: admin_monetization.php");
+            exit;
+        }
+
+        $stmtMem = $con->prepare("SELECT id, name, mobile FROM tbl_members WHERE id = ? LIMIT 1");
+        $stmtMem->bind_param("i", $targetUserId);
+        $stmtMem->execute();
+        $memRow = $stmtMem->get_result()->fetch_assoc();
+        $stmtMem->close();
+
+        if (!$memRow) {
+            $_SESSION['mon_msg'] = 'Creator user not found.';
+            $_SESSION['mon_msg_type'] = 'error';
+            header("Location: admin_monetization.php");
+            exit;
+        }
+
+        $fCnt = 0;
+        $stmtFc = $con->prepare("SELECT COUNT(*) AS cnt FROM tbl_followers WHERE following_id = ?");
+        $stmtFc->bind_param("i", $targetUserId);
+        $stmtFc->execute();
+        $fcRow = $stmtFc->get_result()->fetch_assoc();
+        $stmtFc->close();
+        $fCnt = intval($fcRow['cnt'] ?? 0);
+
+        if ($unlock === 1) {
+            $stmtUp = $con->prepare("
+                INSERT INTO tbl_creator_monetization (user_id, is_enabled, manual_eligible, followers_snapshot, enabled_at)
+                VALUES (?, ?, 1, ?, IF(?=1, NOW(), NULL))
+                ON DUPLICATE KEY UPDATE
+                    manual_eligible = 1,
+                    followers_snapshot = VALUES(followers_snapshot),
+                    is_enabled = IF(? = 1, 1, is_enabled),
+                    enabled_at = IF(? = 1, COALESCE(enabled_at, NOW()), enabled_at)
+            ");
+            $stmtUp->bind_param("iiiiii", $targetUserId, $alsoEnable, $fCnt, $alsoEnable, $alsoEnable, $alsoEnable);
+            $stmtUp->execute();
+            $stmtUp->close();
+
+            $_SESSION['mon_msg'] = "Monetization unlocked for {$memRow['name']} ({$memRow['mobile']}, ID #{$targetUserId})! They can now turn ON Monetize Your Profile in app Settings.";
+            $_SESSION['mon_msg_type'] = 'success';
+        } else {
+            $stmtRev = $con->prepare("
+                UPDATE tbl_creator_monetization
+                SET manual_eligible = 0,
+                    is_enabled = IF(? >= 2000, is_enabled, 0),
+                    disabled_at = IF(? >= 2000, disabled_at, NOW())
+                WHERE user_id = ?
+            ");
+            $stmtRev->bind_param("iii", $fCnt, $fCnt, $targetUserId);
+            $stmtRev->execute();
+            $stmtRev->close();
+
+            $_SESSION['mon_msg'] = "Admin testing unlock revoked for {$memRow['name']} ({$memRow['mobile']}).";
+            $_SESSION['mon_msg_type'] = 'success';
+        }
+        header("Location: admin_monetization.php");
+        exit;
+    }
 }
 
 // Aggregate Metrics
@@ -343,6 +430,7 @@ $qCreators = mysqli_query($con, "
     SELECT m.id, m.name, m.mobile, m.email, m.profile_photo,
            COALESCE(fc.followers_count, 0) AS followers_count,
            COALESCE(cm.is_enabled, 0) AS is_enabled,
+           COALESCE(cm.manual_eligible, 0) AS manual_eligible,
            cm.enabled_at,
            COALESCE(cm.total_monetized_views, 0) AS total_monetized_views,
            COALESCE(cm.reel_views_earned, 0) AS reel_views_earned,
@@ -365,7 +453,7 @@ $qCreators = mysqli_query($con, "
 ");
 if ($qCreators) {
     while ($row = mysqli_fetch_assoc($qCreators)) {
-        if (intval($row['followers_count']) >= 2000) {
+        if (intval($row['followers_count']) >= 2000 || intval($row['manual_eligible'] ?? 0) === 1) {
             $stats['eligible_creators']++;
         }
         $creators[] = $row;
@@ -443,10 +531,13 @@ if ($qTx) {
             <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Creator Monetization & Brand Promotions</h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Manage 2,000+ follower monetized creators, 0.01 LC/reel-view earnings & brand promotion payouts.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="admin_coins_withdrawals.php" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-xl shadow-sm transition">
                 <i class="fa-solid fa-coins text-amber-500"></i> LC Coins & Withdrawals
             </a>
+            <button onclick="openUnlockModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-sm transition cursor-pointer">
+                <i class="fa-solid fa-unlock-keyhole"></i> Unlock User (Testing)
+            </button>
             <button onclick="openAllotModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-sm transition cursor-pointer">
                 <i class="fa-solid fa-plus"></i> Allot Brand Promotion
             </button>
@@ -667,6 +758,9 @@ if ($qTx) {
                                     <?php else: ?>
                                         <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">OFF</span>
                                     <?php endif; ?>
+                                    <?php if (intval($cr['manual_eligible'] ?? 0) === 1): ?>
+                                        <div class="mt-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Admin Unlocked</span></div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="py-3.5 px-4 text-xs">
                                     <?php if ($hasPayout): ?>
@@ -687,7 +781,18 @@ if ($qTx) {
                                 </td>
                                 <td class="py-3.5 px-4 font-bold text-indigo-700">₹<?= number_format((float)$cr['brand_promo_earned'], 2) ?></td>
                                 <td class="py-3.5 px-4 font-bold text-slate-900">₹<?= number_format((float)$cr['wallet_balance'], 2) ?></td>
-                                <td class="py-3.5 px-4 text-right">
+                                <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+                                    <?php if (intval($cr['manual_eligible'] ?? 0) === 1): ?>
+                                        <form method="POST" class="inline-block" onsubmit="return confirm('Revoke admin monetization unlock for this user?');">
+                                            <input type="hidden" name="csrf_token" value="<?= mon_e($_SESSION['admin_mon_csrf']) ?>">
+                                            <input type="hidden" name="action" value="toggle_manual_eligible">
+                                            <input type="hidden" name="user_id" value="<?= intval($cr['id']) ?>">
+                                            <input type="hidden" name="manual_eligible" value="0">
+                                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition cursor-pointer">
+                                                Revoke
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
                                     <button onclick="openAllotModal(<?= intval($cr['id']) ?>)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
                                         + Allot Promo
                                     </button>
@@ -808,6 +913,49 @@ if ($qTx) {
     </div>
 </div>
 
+<!-- Modal: Unlock User Monetization for Testing -->
+<div id="unlockModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-900 text-base">Unlock Monetization (Testing / Override)</h3>
+            <button onclick="closeUnlockModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <form method="POST" class="p-6 space-y-4">
+            <input type="hidden" name="csrf_token" value="<?= mon_e($_SESSION['admin_mon_csrf']) ?>">
+            <input type="hidden" name="action" value="toggle_manual_eligible">
+            <input type="hidden" name="manual_eligible" value="1">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Enter Mobile Number or User ID</label>
+                <input type="text" name="mobile_lookup" placeholder="e.g. 9648022011 or 81" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                <p class="text-[11px] text-slate-400 mt-1">Or select from dropdown below:</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Or Select User</label>
+                <select name="user_id" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-emerald-500">
+                    <option value="">-- Choose User (Optional if Mobile entered above) --</option>
+                    <?php foreach ($selectableUsers as $su): ?>
+                        <option value="<?= intval($su['id']) ?>">
+                            <?= mon_e($su['name']) ?> (<?= mon_e($su['mobile']) ?> · ID #<?= intval($su['id']) ?> · <?= number_format(intval($su['followers_count'])) ?> followers)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" name="also_enable" value="1" class="rounded border-slate-300 text-emerald-600">
+                <span>Also turn "Monetize Your Profile" ON immediately (leave unchecked to let user toggle it ON in the app)</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeUnlockModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm cursor-pointer">Unlock Monetization</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modal: Credit Brand Promotion Amount -->
 <div id="creditModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
@@ -876,6 +1024,17 @@ function openCreditModal(promoId, code, brand, amt) {
 }
 function closeCreditModal() {
     var modal = document.getElementById('creditModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function openUnlockModal() {
+    var modal = document.getElementById('unlockModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+function closeUnlockModal() {
+    var modal = document.getElementById('unlockModal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
 }

@@ -21,7 +21,6 @@ if (!$user) {
 
 $followersCount = lc_get_followers_count($con, $userId);
 $minFollowers   = LC_MIN_MONETIZATION_FOLLOWERS;
-$eligible       = ($followersCount >= $minFollowers);
 
 // Fetch or initialize creator monetization row
 $stmtMon = $con->prepare("SELECT * FROM tbl_creator_monetization WHERE user_id = ? LIMIT 1");
@@ -30,7 +29,9 @@ $stmtMon->execute();
 $monRow = $stmtMon->get_result()->fetch_assoc();
 $stmtMon->close();
 
-$isEnabled = $monRow ? (intval($monRow['is_enabled']) === 1) : false;
+$isEnabled      = $monRow ? (intval($monRow['is_enabled']) === 1) : false;
+$manualEligible = $monRow ? (intval($monRow['manual_eligible'] ?? 0) === 1) : false;
+$eligible       = ($followersCount >= $minFollowers) || $manualEligible;
 
 // Ensure payout account state is known
 $stmtAcc = $con->prepare("SELECT * FROM tbl_withdrawal_accounts WHERE user_id = ? LIMIT 1");
@@ -113,6 +114,7 @@ echo json_encode([
     'status' => 'success',
     'followers_count' => $followersCount,
     'min_followers' => $minFollowers,
+    'manual_eligible' => $manualEligible,
     'eligible' => $eligible,
     'rate_per_view' => LC_CREATOR_REWARD_PER_VIEW,
     'monetization' => [

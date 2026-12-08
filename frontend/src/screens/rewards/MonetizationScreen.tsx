@@ -19,6 +19,7 @@ const MonetizationScreen = ({ navigation }: any) => {
 
     const [followersCount, setFollowersCount] = useState(0);
     const [minFollowers, setMinFollowers] = useState(2000);
+    const [manualEligible, setManualEligible] = useState(false);
     const [eligible, setEligible] = useState(false);
     const [isEnabled, setIsEnabled] = useState(false);
     const [ratePerView, setRatePerView] = useState(0.01);
@@ -61,6 +62,7 @@ const MonetizationScreen = ({ navigation }: any) => {
             if (res.data?.status === 'success') {
                 setFollowersCount(Number(res.data.followers_count || 0));
                 setMinFollowers(Number(res.data.min_followers || 2000));
+                setManualEligible(Boolean(res.data.manual_eligible));
                 setEligible(Boolean(res.data.eligible));
                 setRatePerView(Number(res.data.rate_per_view || 0.01));
 
@@ -307,7 +309,9 @@ const MonetizationScreen = ({ navigation }: any) => {
                             </View>
                             <Text style={{ fontSize: 12.5, color: theme.textMuted, marginTop: 4, lineHeight: 18 }}>
                                 {eligible
-                                    ? 'You have unlocked Creator Monetization! Toggle ON to earn from Brand Promotions & Reel Views.'
+                                    ? (manualEligible && followersCount < minFollowers
+                                        ? 'Unlocked by Admin! Toggle ON to set up your UPI/Bank account and start earning from Brand Promotions & Reel Views.'
+                                        : 'You have unlocked Creator Monetization! Toggle ON to earn from Brand Promotions & Reel Views.')
                                     : `Reach ${minFollowers.toLocaleString()} followers to activate monetization on your profile.`}
                             </Text>
                         </View>

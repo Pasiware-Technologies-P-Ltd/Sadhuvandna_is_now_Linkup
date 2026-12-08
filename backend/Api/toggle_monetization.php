@@ -24,12 +24,25 @@ if (!$user) {
 $followersCount = lc_get_followers_count($con, $userId);
 $minFollowers   = LC_MIN_MONETIZATION_FOLLOWERS;
 
-if ($enable === 1 && $followersCount < $minFollowers) {
+$manualEligible = false;
+$stmtChk = $con->prepare("SELECT manual_eligible FROM tbl_creator_monetization WHERE user_id = ? LIMIT 1");
+if ($stmtChk) {
+    $stmtChk->bind_param("i", $userId);
+    $stmtChk->execute();
+    $rowChk = $stmtChk->get_result()->fetch_assoc();
+    $manualEligible = ($rowChk && intval($rowChk['manual_eligible'] ?? 0) === 1);
+    $stmtChk->close();
+}
+
+$isEligible = ($followersCount >= $minFollowers) || $manualEligible;
+
+if ($enable === 1 && !$isEligible) {
     echo json_encode([
         'status' => 'error',
         'message' => "Minimum {$minFollowers} followers required to monetize your profile (Current: {$followersCount})",
         'followers_count' => $followersCount,
         'min_followers' => $minFollowers,
+        'manual_eligible' => false,
         'eligible' => false,
     ]);
     exit;
@@ -76,7 +89,8 @@ echo json_encode([
     'is_enabled' => ($enable === 1),
     'followers_count' => $followersCount,
     'min_followers' => $minFollowers,
-    'eligible' => ($followersCount >= $minFollowers),
+    'manual_eligible' => $manualEligible,
+    'eligible' => $isEligible,
     'account_setup_complete' => lc_is_payout_account_ready($accRow),
     'message' => $enable === 1
         ? 'Profile monetization activated! Complete your UPI/Bank account setup below.'
