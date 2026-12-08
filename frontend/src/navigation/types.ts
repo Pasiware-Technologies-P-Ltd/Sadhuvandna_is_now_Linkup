@@ -46,6 +46,7 @@ export type RootStackParamList = {
   WithdrawalSettings: undefined;
   CoinWallet: undefined;
   ReelsWatchHistory: undefined;
+  Monetization: undefined;
   AgoraCall: { channelId: string, isVideo: boolean, isCaller: boolean, otherUserId: string, myProfileIdFallback?: number };
   FestivalPoster: undefined;
   Search: undefined;

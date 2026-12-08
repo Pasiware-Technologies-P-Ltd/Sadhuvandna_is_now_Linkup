@@ -134,6 +134,9 @@ try {
             throw new Exception('Transaction log failed');
         }
         $stmtTxn->close();
+
+        // Record creator reel view & 0.01 LC earning if creator is monetized
+        lc_record_creator_reel_views($con, $userId, [$postId => intval($postRow['user_id'] ?? 0)]);
     } else {
         $newBalance = round((float)$wRow['balance'], 4);
         $newEarned  = round((float)$wRow['total_earned'], 4);

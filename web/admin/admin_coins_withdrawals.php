@@ -378,6 +378,9 @@ if ($qTxn) {
         <span class="px-3.5 py-2 rounded-xl bg-blue-500/15 border border-blue-400/30 text-xs font-bold text-blue-200">
           Approved (Unpaid): <b class="text-white"><?= $aggStats['approved_req_count'] ?></b>
         </span>
+        <a href="admin_monetization.php" class="px-3.5 py-2 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/50 border border-indigo-400/40 text-xs font-bold text-white transition">
+          <i class="fa-solid fa-sack-dollar mr-1"></i> Creator Monetization & Brand Promos
+        </a>
       </div>
     </div>
   </div>

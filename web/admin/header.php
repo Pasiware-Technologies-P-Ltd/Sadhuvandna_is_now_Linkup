@@ -199,6 +199,10 @@ if (!isset($_SESSION['admin_id'])) {
             <i class="fa-solid fa-coins w-5 text-center"></i>
             <span class="font-medium text-sm">LC Coins & Withdrawals</span>
         </a>
+        <a href="admin_monetization.php" class="sidebar-link <?= ($currentPage == 'admin_monetization.php') ? 'active' : '' ?>">
+            <i class="fa-solid fa-sack-dollar w-5 text-center"></i>
+            <span class="font-medium text-sm">Creator Monetization</span>
+        </a>
         <a href="admin_wallet.php" class="sidebar-link <?= ($currentPage == 'admin_wallet.php') ? 'active' : '' ?>">
             <i class="fa-solid fa-wallet w-5 text-center"></i>
             <span class="font-medium text-sm">Wallet & Revenue</span>

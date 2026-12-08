@@ -12,6 +12,12 @@ if (!defined('LC_MIN_WITHDRAWAL')) {
 if (!defined('LC_MIN_WATCH_RATIO')) {
     define('LC_MIN_WATCH_RATIO', 0.50);
 }
+if (!defined('LC_MIN_MONETIZATION_FOLLOWERS')) {
+    define('LC_MIN_MONETIZATION_FOLLOWERS', 2000);
+}
+if (!defined('LC_CREATOR_REWARD_PER_VIEW')) {
+    define('LC_CREATOR_REWARD_PER_VIEW', 0.01);
+}
 
 if (!function_exists('ensure_lc_reward_tables')) {
     function ensure_lc_reward_tables(mysqli $con): bool {
@@ -94,6 +100,59 @@ if (!function_exists('ensure_lc_reward_tables')) {
                 KEY `idx_status` (`status`),
                 KEY `idx_deleted_at` (`deleted_at`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS `tbl_creator_monetization` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `user_id` INT NOT NULL,
+                `is_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+                `followers_snapshot` INT NOT NULL DEFAULT 0,
+                `enabled_at` DATETIME NULL,
+                `disabled_at` DATETIME NULL,
+                `total_monetized_views` BIGINT NOT NULL DEFAULT 0,
+                `reel_views_earned` DECIMAL(12,4) NOT NULL DEFAULT 0.0000,
+                `brand_promo_earned` DECIMAL(12,4) NOT NULL DEFAULT 0.0000,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY `uniq_creator_monetization_user` (`user_id`),
+                KEY `idx_monetization_enabled` (`is_enabled`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS `tbl_brand_promotions` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `promo_code` VARCHAR(32) NULL,
+                `user_id` INT NOT NULL,
+                `assigned_by` INT NOT NULL,
+                `brand_name` VARCHAR(160) NOT NULL,
+                `campaign_title` VARCHAR(200) NOT NULL,
+                `promotion_details` TEXT NOT NULL,
+                `payout_amount` DECIMAL(12,4) NOT NULL,
+                `status` ENUM('pending_acceptance','accepted','declined','submitted','credited','cancelled') NOT NULL DEFAULT 'pending_acceptance',
+                `proof_link` VARCHAR(500) NULL,
+                `creator_note` TEXT NULL,
+                `admin_note` TEXT NULL,
+                `accepted_at` DATETIME NULL,
+                `declined_at` DATETIME NULL,
+                `submitted_at` DATETIME NULL,
+                `credited_at` DATETIME NULL,
+                `credited_by` INT NULL,
+                `deleted_at` DATETIME NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY `uniq_promo_code` (`promo_code`),
+                KEY `idx_promo_user_status` (`user_id`, `status`),
+                KEY `idx_promo_status` (`status`),
+                KEY `idx_promo_deleted` (`deleted_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+            "CREATE TABLE IF NOT EXISTS `tbl_reel_stats` (
+                `post_id` INT NOT NULL PRIMARY KEY,
+                `creator_id` INT NOT NULL,
+                `total_views` BIGINT NOT NULL DEFAULT 0,
+                `monetized_views` BIGINT NOT NULL DEFAULT 0,
+                `coins_earned` DECIMAL(12,4) NOT NULL DEFAULT 0.0000,
+                `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                KEY `idx_creator_stats` (`creator_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         ];
 
         foreach ($queries as $sql) {
@@ -175,5 +234,153 @@ if (!function_exists('lc_get_today_watch_count')) {
         $row = $res ? $res->fetch_assoc() : null;
         $stmt->close();
         return intval($row['cnt'] ?? 0);
+    }
+}
+
+if (!function_exists('lc_get_followers_count')) {
+    function lc_get_followers_count(mysqli $con, int $userId): int {
+        $stmt = $con->prepare("SELECT COUNT(*) AS cnt FROM tbl_followers WHERE following_id = ?");
+        if (!$stmt) return 0;
+        $stmt->bind_param("i", $userId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $row = $res ? $res->fetch_assoc() : null;
+        $stmt->close();
+        return intval($row['cnt'] ?? 0);
+    }
+}
+
+if (!function_exists('lc_is_payout_account_ready')) {
+    function lc_is_payout_account_ready(?array $acc): bool {
+        if (!$acc) return false;
+        $hasUpi = trim((string)($acc['upi_id'] ?? '')) !== '';
+        $hasBank = trim((string)($acc['account_holder_name'] ?? '')) !== ''
+            && trim((string)($acc['bank_account_number'] ?? '')) !== ''
+            && trim((string)($acc['ifsc_code'] ?? '')) !== '';
+        return $hasUpi || $hasBank;
+    }
+}
+
+if (!function_exists('lc_record_creator_reel_views')) {
+    /**
+     * Records unique reel view counts in tbl_reel_stats and credits 0.01 LC Coin per view
+     * to creators who have Monetization enabled (excluding self-views).
+     * Expects an active DB transaction to be in progress.
+     */
+    function lc_record_creator_reel_views(mysqli $con, int $viewerId, array $postCreators): void {
+        if (empty($postCreators)) return;
+
+        // Filter out invalid/self-views
+        $validPairs = [];
+        $creatorIdsMap = [];
+        foreach ($postCreators as $pid => $cid) {
+            $pidInt = intval($pid);
+            $cidInt = intval($cid);
+            if ($pidInt <= 0 || $cidInt <= 0 || $cidInt === $viewerId) continue;
+            $validPairs[$pidInt] = $cidInt;
+            $creatorIdsMap[$cidInt] = true;
+        }
+        if (empty($validPairs)) return;
+
+        $creatorIds = array_keys($creatorIdsMap);
+        $placeholders = implode(',', array_fill(0, count($creatorIds), '?'));
+        $types = str_repeat('i', count($creatorIds));
+
+        $monetizedCreators = [];
+        $stmtMon = $con->prepare("SELECT user_id FROM tbl_creator_monetization WHERE user_id IN ($placeholders) AND is_enabled = 1");
+        if ($stmtMon) {
+            $stmtMon->bind_param($types, ...$creatorIds);
+            $stmtMon->execute();
+            $resMon = $stmtMon->get_result();
+            while ($mRow = $resMon->fetch_assoc()) {
+                $monetizedCreators[intval($mRow['user_id'])] = true;
+            }
+            $stmtMon->close();
+        }
+
+        $perView = LC_CREATOR_REWARD_PER_VIEW;
+        $creatorViewTotals = [];
+
+        $stmtStat = $con->prepare("
+            INSERT INTO tbl_reel_stats (post_id, creator_id, total_views, monetized_views, coins_earned)
+            VALUES (?, ?, 1, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                total_views = total_views + 1,
+                monetized_views = monetized_views + VALUES(monetized_views),
+                coins_earned = coins_earned + VALUES(coins_earned)
+        ");
+
+        foreach ($validPairs as $pid => $cid) {
+            $isMon = isset($monetizedCreators[$cid]);
+            $monInc = $isMon ? 1 : 0;
+            $coinInc = $isMon ? $perView : 0.0;
+
+            if ($stmtStat) {
+                $stmtStat->bind_param("iiid", $pid, $cid, $monInc, $coinInc);
+                $stmtStat->execute();
+            }
+
+            if ($isMon) {
+                if (!isset($creatorViewTotals[$cid])) {
+                    $creatorViewTotals[$cid] = 0;
+                }
+                $creatorViewTotals[$cid]++;
+            }
+        }
+        if ($stmtStat) {
+            $stmtStat->close();
+        }
+
+        if (empty($creatorViewTotals)) return;
+
+        // Sort ascending to prevent lock-order deadlocks
+        ksort($creatorViewTotals);
+
+        $stmtEnsureW = $con->prepare("INSERT IGNORE INTO tbl_lc_wallets (user_id) VALUES (?)");
+        $stmtLockW   = $con->prepare("SELECT balance, total_earned FROM tbl_lc_wallets WHERE user_id = ? FOR UPDATE");
+        $stmtUpdW    = $con->prepare("UPDATE tbl_lc_wallets SET balance = ?, total_earned = ? WHERE user_id = ?");
+        $stmtUpdMon  = $con->prepare("UPDATE tbl_creator_monetization SET total_monetized_views = total_monetized_views + ?, reel_views_earned = reel_views_earned + ? WHERE user_id = ?");
+        $stmtTxn     = $con->prepare("
+            INSERT INTO tbl_lc_transactions
+                (user_id, type, amount, balance_after, reference_type, reference_id, description)
+            VALUES (?, 'credit', ?, ?, 'reel_view_earning', ?, ?)
+        ");
+
+        foreach ($creatorViewTotals as $cid => $viewCnt) {
+            $earned = round($viewCnt * $perView, 4);
+            if ($earned <= 0) continue;
+
+            if ($stmtEnsureW) {
+                $stmtEnsureW->bind_param("i", $cid);
+                $stmtEnsureW->execute();
+            }
+            $stmtLockW->bind_param("i", $cid);
+            $stmtLockW->execute();
+            $wRow = $stmtLockW->get_result()->fetch_assoc();
+            if (!$wRow) continue;
+
+            $newBal = round((float)$wRow['balance'] + $earned, 4);
+            $newEarned = round((float)$wRow['total_earned'] + $earned, 4);
+
+            $stmtUpdW->bind_param("ddi", $newBal, $newEarned, $cid);
+            $stmtUpdW->execute();
+
+            if ($stmtUpdMon) {
+                $stmtUpdMon->bind_param("idi", $viewCnt, $earned, $cid);
+                $stmtUpdMon->execute();
+            }
+
+            $desc = $viewCnt === 1
+                ? "1 reel view earning (+0.01 LC/view)"
+                : "{$viewCnt} reel views earning (+0.01 LC/view)";
+            $stmtTxn->bind_param("iddis", $cid, $earned, $newBal, $viewCnt, $desc);
+            $stmtTxn->execute();
+        }
+
+        if ($stmtEnsureW) $stmtEnsureW->close();
+        if ($stmtLockW) $stmtLockW->close();
+        if ($stmtUpdW) $stmtUpdW->close();
+        if ($stmtUpdMon) $stmtUpdMon->close();
+        if ($stmtTxn) $stmtTxn->close();
     }
 }

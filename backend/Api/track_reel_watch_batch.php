@@ -90,7 +90,7 @@ $placeholders = implode(',', array_fill(0, count($postIds), '?'));
 $types = str_repeat('i', count($postIds));
 $validPosts = [];
 
-$stmtPosts = $con->prepare("SELECT id, media, is_suspended FROM tbl_posts WHERE id IN ($placeholders)");
+$stmtPosts = $con->prepare("SELECT id, user_id, media, is_suspended FROM tbl_posts WHERE id IN ($placeholders)");
 if ($stmtPosts) {
     $stmtPosts->bind_param($types, ...$postIds);
     $stmtPosts->execute();
@@ -107,7 +107,7 @@ if ($stmtPosts) {
             strpos($mediaLower, '.webm') !== false
         );
         if ($isVid) {
-            $validPosts[intval($p['id'])] = true;
+            $validPosts[intval($p['id'])] = intval($p['user_id'] ?? 0);
         }
     }
     $stmtPosts->close();
@@ -134,6 +134,7 @@ try {
         throw new Exception('Prepare batch log failed');
     }
 
+    $newlyWatchedPostToCreator = [];
     foreach ($normalized as $pid => $item) {
         if (!isset($validPosts[$pid])) continue;
         $stmtLog->bind_param(
@@ -147,6 +148,7 @@ try {
         );
         if ($stmtLog->execute() && $stmtLog->affected_rows === 1) {
             $creditedCount++;
+            $newlyWatchedPostToCreator[$pid] = $validPosts[$pid];
         }
     }
     $stmtLog->close();
@@ -185,6 +187,9 @@ try {
             throw new Exception('Batch transaction log failed');
         }
         $stmtTxn->close();
+
+        // Record unique reel views & credit 0.01 LC/view to monetized creators
+        lc_record_creator_reel_views($con, $userId, $newlyWatchedPostToCreator);
     }
 
     mysqli_commit($con);

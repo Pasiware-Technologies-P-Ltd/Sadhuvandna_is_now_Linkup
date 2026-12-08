@@ -46,6 +46,7 @@ import ChangePasswordScreen from '../screens/settings/ChangePasswordScreen';
 import WithdrawalSettingsScreen from '../screens/settings/WithdrawalSettingsScreen';
 import CoinWalletScreen from '../screens/rewards/CoinWalletScreen';
 import ReelsWatchHistoryScreen from '../screens/rewards/ReelsWatchHistoryScreen';
+import MonetizationScreen from '../screens/rewards/MonetizationScreen';
 import CreateMarriageProfileScreen from '../screens/marriage/CreateMarriageProfileScreen';
 import TempleScreen from '../screens/temple/TempleScreen';
 import BranchScreen from '../screens/temple/BranchScreen';
@@ -278,6 +279,7 @@ const RootNavigator = ({ initialRoute }: RootNavigatorProps) => {
       <Stack.Screen name="WithdrawalSettings" component={WithdrawalSettingsScreen} />
       <Stack.Screen name="CoinWallet" component={CoinWalletScreen} />
       <Stack.Screen name="ReelsWatchHistory" component={ReelsWatchHistoryScreen} />
+      <Stack.Screen name="Monetization" component={MonetizationScreen} />
       <Stack.Screen name="FestivalPoster" component={FestivalPosterScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="AgoraCall" component={AgoraCallScreen} options={{ headerShown: false }} />
