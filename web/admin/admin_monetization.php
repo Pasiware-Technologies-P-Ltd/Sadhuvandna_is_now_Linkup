@@ -341,7 +341,7 @@ if ($qMonAgg && $r = mysqli_fetch_assoc($qMonAgg)) {
 $creators = [];
 $qCreators = mysqli_query($con, "
     SELECT m.id, m.name, m.mobile, m.email, m.profile_photo,
-           COUNT(f.id) AS followers_count,
+           COALESCE(fc.followers_count, 0) AS followers_count,
            COALESCE(cm.is_enabled, 0) AS is_enabled,
            cm.enabled_at,
            COALESCE(cm.total_monetized_views, 0) AS total_monetized_views,
@@ -350,13 +350,16 @@ $qCreators = mysqli_query($con, "
            COALESCE(w.balance, 0) AS wallet_balance,
            wa.preferred_method, wa.upi_id, wa.bank_account_number, wa.ifsc_code, wa.account_holder_name
     FROM tbl_members m
-    LEFT JOIN tbl_followers f ON f.following_id = m.id
+    LEFT JOIN (
+        SELECT following_id, COUNT(*) AS followers_count
+        FROM tbl_followers
+        GROUP BY following_id
+    ) fc ON fc.following_id = m.id
     LEFT JOIN tbl_creator_monetization cm ON cm.user_id = m.id
     LEFT JOIN tbl_lc_wallets w ON w.user_id = m.id
     LEFT JOIN tbl_withdrawal_accounts wa ON wa.user_id = m.id
     WHERE (m.status IS NULL OR m.status != 'Blocked')
-    GROUP BY m.id
-    HAVING followers_count >= 2000 OR cm.user_id IS NOT NULL
+      AND (COALESCE(fc.followers_count, 0) >= 2000 OR cm.user_id IS NOT NULL)
     ORDER BY is_enabled DESC, followers_count DESC, m.id DESC
     LIMIT 250
 ");
@@ -373,13 +376,16 @@ if ($qCreators) {
 $selectableUsers = [];
 $qSelUsers = mysqli_query($con, "
     SELECT m.id, m.name, m.mobile,
-           COUNT(f.id) AS followers_count,
+           COALESCE(fc.followers_count, 0) AS followers_count,
            COALESCE(cm.is_enabled, 0) AS is_enabled
     FROM tbl_members m
-    LEFT JOIN tbl_followers f ON f.following_id = m.id
+    LEFT JOIN (
+        SELECT following_id, COUNT(*) AS followers_count
+        FROM tbl_followers
+        GROUP BY following_id
+    ) fc ON fc.following_id = m.id
     LEFT JOIN tbl_creator_monetization cm ON cm.user_id = m.id
     WHERE (m.status IS NULL OR m.status != 'Blocked')
-    GROUP BY m.id
     ORDER BY is_enabled DESC, followers_count DESC, m.name ASC
     LIMIT 500
 ");
